@@ -6,8 +6,8 @@ __pycache__/
 .ipynb_checkpoints/
 
 # Du lieu lon / tai lai duoc (KHONG day len GitHub)
-juliet/
-datasets/
+/juliet/
+/datasets/
 *.zip
 db_*/
 codeql-db*/
