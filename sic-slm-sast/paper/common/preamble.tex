@@ -1,0 +1,38 @@
+% ======================================================================
+% Preamble dung chung cho main_en.tex va main_vi.tex
+% Bien dich bang XeLaTeX (Overleaf: Menu -> Compiler -> XeLaTeX).
+% ======================================================================
+\usepackage{iftex}
+\ifXeTeX\else
+  \errmessage{Please compile with XeLaTeX (Overleaf: Menu > Compiler > XeLaTeX)}
+\fi
+\usepackage{fontspec}
+\setmainfont{TeX Gyre Termes}            % tuong duong Times, co du dau tieng Viet
+\setmonofont{DejaVu Sans Mono}[Scale=0.82]
+
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit}
+\usepackage{listings}
+\usepackage{cite}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\lstdefinestyle{prompt}{
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true, breakatwhitespace=false,
+  columns=fullflexible, keepspaces=true,
+  frame=single, framerule=0.4pt, rulecolor=\color{black!40},
+  xleftmargin=2pt, xrightmargin=2pt,
+}
+\lstdefinestyle{ccode}{
+  language=C, basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\bfseries, commentstyle=\itshape\color{black!60},
+  breaklines=true, columns=fullflexible, keepspaces=true,
+  numbers=left, numberstyle=\tiny\color{black!50}, numbersep=4pt,
+  frame=single, framerule=0.4pt, rulecolor=\color{black!40},
+}

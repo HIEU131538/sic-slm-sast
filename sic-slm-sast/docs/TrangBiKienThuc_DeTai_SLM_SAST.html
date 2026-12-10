@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trang bị kiến thức – Đề tài SLM + Phân tích tĩnh (CodeQL) cho C/C++</title>
+<style>
+:root{
+  --bg:#f7f7f4; --panel:#ffffff; --ink:#1f2328; --muted:#5b6470; --line:#e2e2dc;
+  --accent:#0b6e62; --accent-2:#b4531a; --accent-3:#3e5aa8; --soft:#eef6f4; --soft-2:#fbf1ea; --soft-3:#eef1fa;
+  --good:#1f7a3a; --bad:#b42318; --code:#f2f2ee;
+  --mono:"JetBrains Mono","Fira Code",Consolas,"Liberation Mono",monospace;
+  --sans:"Inter","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{--bg:#15171a;--panel:#1d2024;--ink:#e6e6e3;--muted:#a3a9b1;--line:#30343a;--soft:#17302c;--soft-2:#33251b;--soft-3:#1f2740;--code:#24282d;--accent:#3fb8a6;--accent-2:#e08a52;--accent-3:#8aa2e8;--good:#5cc77a;--bad:#ff7b72}
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 var(--sans)}
+a{color:var(--accent-3)}
+.layout{display:grid;grid-template-columns:270px 1fr;min-height:100vh}
+nav.side{position:sticky;top:0;height:100vh;overflow:auto;border-right:1px solid var(--line);background:var(--panel);padding:18px 14px}
+nav.side h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:14px 6px 6px}
+nav.side a{display:block;padding:5px 8px;border-radius:6px;text-decoration:none;color:var(--ink);font-size:14px}
+nav.side a:hover,nav.side a.active{background:var(--soft);color:var(--accent)}
+nav.side .brand{font-weight:700;font-size:15px;padding:0 8px 8px;border-bottom:1px solid var(--line)}
+main{max-width:980px;padding:28px 40px 80px;margin:0 auto;width:100%}
+header.hero{background:linear-gradient(135deg,var(--soft),var(--soft-3));border:1px solid var(--line);border-radius:14px;padding:26px 28px;margin-bottom:28px}
+header.hero h1{margin:0 0 8px;font-size:28px;line-height:1.25}
+header.hero p{margin:6px 0;color:var(--muted)}
+section{margin:46px 0}
+section > h2{font-size:24px;border-bottom:2px solid var(--accent);padding-bottom:6px;margin-bottom:16px}
+h3{font-size:19px;margin:28px 0 8px;color:var(--accent)}
+h4{font-size:16px;margin:18px 0 6px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:14px 0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.key{background:var(--soft);border-left:4px solid var(--accent);padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0}
+.warn{background:var(--soft-2);border-left:4px solid var(--accent-2);padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0}
+.why{background:var(--soft-3);border-left:4px solid var(--accent-3);padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;background:var(--soft);color:var(--accent);border:1px solid var(--line);margin-right:4px}
+code{font-family:var(--mono);font-size:.88em;background:var(--code);padding:1px 5px;border-radius:4px}
+pre{font-family:var(--mono);font-size:13px;background:var(--code);border:1px solid var(--line);border-radius:10px;padding:12px 14px;overflow:auto;line-height:1.5}
+pre .c{color:var(--muted)} pre .k{color:var(--accent-3);font-weight:600} pre .b{color:var(--bad);font-weight:600} pre .g{color:var(--good);font-weight:600}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:14.5px;background:var(--panel)}
+th,td{border:1px solid var(--line);padding:7px 10px;vertical-align:top;text-align:left}
+th{background:var(--soft);font-weight:600}
+.formula{font-family:var(--mono);background:var(--panel);border:1px dashed var(--accent);border-radius:8px;padding:10px 14px;margin:10px 0;text-align:center;font-size:15px}
+figure{margin:16px 0;text-align:center}
+figcaption{font-size:13.5px;color:var(--muted);margin-top:6px}
+svg text{font-family:var(--sans)}
+details{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0}
+details summary{cursor:pointer;font-weight:600}
+details[open] summary{margin-bottom:8px}
+.markmap{position:relative;border:1px solid var(--line);border-radius:12px;background:var(--panel);height:640px}
+.markmap > svg{width:100%;height:100%}
+.mm-note{font-size:13px;color:var(--muted)}
+/* quiz */
+.qz-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.qz-bar button,.btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:6px 12px;border-radius:8px;cursor:pointer;font:inherit;font-size:14px}
+.qz-bar button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.q{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:12px 0}
+.q .qt{font-weight:600;margin-bottom:8px}
+.q label{display:block;padding:7px 10px;border:1px solid var(--line);border-radius:8px;margin:6px 0;cursor:pointer}
+.q label:hover{background:var(--soft)}
+.q label.right{border-color:var(--good);background:color-mix(in srgb,var(--good) 12%,transparent)}
+.q label.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,transparent)}
+.q .ex{display:none;margin-top:8px;font-size:14.5px;padding:8px 12px;border-radius:8px;background:var(--soft-3)}
+.q.done .ex{display:block}
+.score{font-weight:700;font-size:18px}
+/* slider demo */
+.demo{display:grid;grid-template-columns:1.2fr 1fr;gap:16px;align-items:center}
+.cm{display:grid;grid-template-columns:auto 1fr 1fr;gap:4px;font-size:14px}
+.cm div{padding:8px;border-radius:6px;text-align:center;background:var(--code)}
+.cm .h{background:transparent;font-weight:600}
+.cm .tp{background:color-mix(in srgb,var(--good) 22%,transparent)} .cm .tn{background:color-mix(in srgb,var(--accent-3) 22%,transparent)}
+.cm .fp{background:color-mix(in srgb,var(--accent-2) 25%,transparent)} .cm .fn{background:color-mix(in srgb,var(--bad) 28%,transparent)}
+.metric-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.metric{flex:1;min-width:110px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px;text-align:center}
+.metric b{display:block;font-size:20px}
+input[type=range]{width:100%}
+.progress{position:fixed;top:0;left:0;height:3px;background:var(--accent);z-index:99;width:0}
+.small{font-size:13.5px;color:var(--muted)}
+@media (max-width:900px){.layout{grid-template-columns:1fr}nav.side{position:relative;height:auto}main{padding:18px}.grid2,.grid3,.demo{grid-template-columns:1fr}}
+@media print{nav.side,.progress,.qz-bar{display:none}.layout{display:block}.q .ex{display:block}}
+</style>
+</head>
+<body>
+<div class="progress" id="prog"></div>
+<div class="layout">
+<nav class="side" id="nav">
+  <div class="brand">📘 Trang bị kiến thức<br><span class="small">SLM + Phân tích tĩnh cho C/C++</span></div>
+  <h2>Khởi động</h2>
+  <a href="#overview">0. Bức tranh tổng thể</a>
+  <a href="#mindmap">1. Sơ đồ tư duy</a>
+  <a href="#roadmap">2. Lộ trình học</a>
+  <h2>Kiến thức</h2>
+  <a href="#sast">A. Phân tích tĩnh &amp; cảnh báo sai</a>
+  <a href="#codeql">B. CodeQL bên trong</a>
+  <a href="#cwe">C. Ba loại CWE &amp; Juliet</a>
+  <a href="#lm">D. Mô hình ngôn ngữ &amp; SLM</a>
+  <a href="#transformer">E. Bên trong Transformer</a>
+  <a href="#infer">F. Suy luận &amp; tham số sinh</a>
+  <a href="#adapt">G. Prompting vs Fine-tune</a>
+  <a href="#lora">H. LoRA &amp; QLoRA</a>
+  <a href="#hparams">I. Siêu tham số &amp; cách chỉnh</a>
+  <a href="#eval">J. Đánh giá &amp; thống kê</a>
+  <a href="#leak">K. Rò rỉ dữ liệu &amp; tái lập</a>
+  <a href="#together">L. Ghép lại: pipeline đề tài</a>
+  <a href="#research">M. Paper &amp; nghiên cứu tiếp</a>
+  <h2>Luyện tập</h2>
+  <a href="#oral">Câu hỏi vấn đáp</a>
+  <a href="#quiz">Trắc nghiệm</a>
+  <a href="#glossary">Thuật ngữ</a>
+  <a href="#refs">Nguồn tham khảo</a>
+</nav>
+
+<main>
+<header class="hero">
+  <h1>Trang bị kiến thức cho đề tài:<br>Phát hiện lỗ hổng C/C++ bằng SLM kết hợp phân tích tĩnh</h1>
+  <p>Mục tiêu: hiểu đủ sâu để <b>tự làm</b>, <b>trả lời vấn đáp</b> và <b>viết paper</b>. Đọc theo thứ tự A → M; mỗi phần có ô <span class="tag">Chốt ý</span> để ôn nhanh và ô <span class="tag">Trong đề tài</span> nói phần đó dùng ở đâu.</p>
+  <p class="small">Phần lý thuyết đã đối chiếu với nguồn gốc (model card Qwen2.5-Coder, bài LoRA/QLoRA, tài liệu CodeQL, NIST Juliet). Danh sách nguồn ở cuối trang. Phiên bản 1.0 – 08/12/2026.</p>
+</header>
+
+<!-- ===================================================== 0 -->
+<section id="overview">
+<h2>0. Bức tranh tổng thể trong 1 phút</h2>
+<p><b>Vấn đề:</b> công cụ quét mã tĩnh (CodeQL) báo nhiều cảnh báo, trong đó có nhiều <i>cảnh báo sai</i>. Người kiểm tra mất thời gian và dễ bỏ qua lỗi thật.</p>
+<p><b>Giải pháp:</b> thêm một <b>mô hình ngôn ngữ nhỏ (SLM)</b> chạy ngay trên máy (không gửi mã ra ngoài) để đọc từng cảnh báo và chấm điểm "khả năng là thật". Cảnh báo điểm thấp thì lọc bớt.</p>
+<figure>
+<svg viewBox="0 0 900 170" width="100%" role="img" aria-label="Pipeline hai tầng">
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>
+  <g fill="none" stroke="currentColor" stroke-width="1.4" style="color:var(--muted)">
+    <rect x="10" y="50" width="120" height="60" rx="8"/><rect x="170" y="50" width="130" height="60" rx="8" style="color:var(--accent)"/>
+    <rect x="340" y="50" width="130" height="60" rx="8"/><rect x="510" y="50" width="150" height="60" rx="8"/>
+    <rect x="700" y="50" width="180" height="60" rx="8" style="color:var(--accent-2)"/>
+    <path d="M130 80H168M300 80H338M470 80H508M660 80H698" marker-end="url(#ar)"/>
+  </g>
+  <g font-size="13" text-anchor="middle" fill="var(--ink)">
+    <text x="70" y="77">Mã C/C++</text><text x="70" y="95" font-size="11" fill="var(--muted)">(Juliet / dự án thật)</text>
+    <text x="235" y="77" font-weight="700">CodeQL</text><text x="235" y="95" font-size="11" fill="var(--muted)">quét → cảnh báo</text>
+    <text x="405" y="77">Dựng ngữ cảnh</text><text x="405" y="95" font-size="11" fill="var(--muted)">hàm + đường đi, ẩn danh</text>
+    <text x="585" y="77" font-weight="700">SLM 1.5B</text><text x="585" y="95" font-size="11" fill="var(--muted)">REAL hay FALSE? → s</text>
+    <text x="790" y="77">s ≥ τ → GIỮ</text><text x="790" y="95">s &lt; τ → LỌC</text>
+  </g>
+  <g font-size="12" text-anchor="middle" fill="var(--accent)"><text x="235" y="35">TẦNG 1</text><text x="585" y="35" fill="var(--accent-2)">TẦNG 2</text></g>
+  <text x="450" y="150" font-size="12.5" text-anchor="middle" fill="var(--muted)">So sánh: A = chỉ CodeQL · B = + SLM chưa huấn luyện (zero-shot) · D = + SLM tinh chỉnh QLoRA</text>
+</svg>
+<figcaption>Hình 0. Pipeline hai tầng của đề tài.</figcaption>
+</figure>
+<div class="key"><b>Chốt ý:</b> Đề tài không dạy mô hình "tìm lỗi từ đầu". Nó dạy mô hình <b>xác minh</b> cảnh báo mà CodeQL đã khoanh vùng. Thước đo chính: <b>loại được nhiều cảnh báo sai (FPRR cao)</b> mà <b>bỏ sót ít lỗi thật (recall cao)</b>.</div>
+</section>
+
+<!-- ===================================================== 1 -->
+<section id="mindmap">
+<h2>1. Sơ đồ tư duy toàn đề tài</h2>
+<p class="mm-note">Kéo để di chuyển, cuộn để phóng to, bấm vào chấm tròn để mở/đóng nhánh. Nếu không có mạng (sơ đồ cần thư viện markmap từ CDN), xem bản dạng danh sách ngay bên dưới.</p>
+<div class="markmap">
+<script type="text/template">
+---
+markmap:
+  colorFreezeLevel: 2
+  initialExpandLevel: 2
+---
+# Đề tài SLM + Phân tích tĩnh
+## A. Bài toán
+- Phân tích tĩnh (SAST)
+  - Ước lượng dư → cảnh báo sai
+  - Chi phí rà soát thủ công
+- Vì sao SLM cục bộ
+  - Mã không được gửi ra ngoài
+  - Chạy trên 1 GPU
+## B. Tầng 1: CodeQL
+- Extractor → Database
+- Truy vấn QL
+  - problem / path-problem
+  - Bộ truy vấn (suite)
+- Data flow & Taint
+  - Source → Sink
+  - Local / Global
+- Kết quả SARIF
+## C. Dữ liệu
+- Juliet C/C++ 1.3
+  - bad / goodG2B / goodB2G
+  - Biến thể luồng / chức năng
+- 3 nhóm CWE
+  - CWE-78 chèn lệnh
+  - CWE-134 chuỗi định dạng
+  - CWE-121 tràn bộ đệm stack
+- Gán nhãn theo tên hàm
+- Ẩn danh hoá
+- Chia tập theo biến thể chức năng
+## D. Tầng 2: SLM
+- Transformer decoder-only
+  - Token, Embedding
+  - Attention (GQA, RoPE)
+  - FFN SwiGLU, RMSNorm
+  - Logits → Softmax
+- Qwen2.5-Coder-1.5B-Instruct
+- Prompt → điểm s từ logit REAL/FALSE
+## E. Thích nghi mô hình
+- Prompting
+  - Zero-shot (cấu hình B)
+  - Few-shot, CoT, RAG (sau này)
+- Fine-tuning
+  - Full fine-tune
+  - PEFT
+    - LoRA
+    - QLoRA (cấu hình D)
+  - SFT / RLHF / DPO / GRPO
+- Siêu tham số
+  - lr, epoch, batch
+  - r, alpha, dropout, target modules
+## F. Đánh giá
+- Ma trận nhầm lẫn
+- Recall, FPRR, Precision, F1
+- MCC, AUPRC
+- Ngưỡng τ, τ95
+- Bootstrap CI, McNemar
+- Rò rỉ & nhiễm dữ liệu
+## G. Paper
+- RQ1 zero-shot
+- RQ2 QLoRA
+- RQ3 chi phí & mã thật
+- Threats to validity
+- Hướng tiếp: few-shot, liên hàm, đảm bảo recall, dữ liệu thật
+</script>
+</div>
+<details><summary>Bản dạng danh sách (dùng khi không có mạng)</summary>
+<ul>
+<li><b>A. Bài toán:</b> SAST ước lượng dư → cảnh báo sai; cần SLM cục bộ vì bảo mật mã và chi phí.</li>
+<li><b>B. CodeQL:</b> extractor → database → truy vấn QL (problem/path-problem) → data flow/taint (source→sink) → SARIF.</li>
+<li><b>C. Dữ liệu:</b> Juliet 1.3, 3 nhóm CWE (78/134/121), gán nhãn theo tên hàm, ẩn danh, chia theo biến thể chức năng.</li>
+<li><b>D. SLM:</b> Transformer decoder-only (token, embedding, attention GQA+RoPE, FFN SwiGLU, RMSNorm, logits) – Qwen2.5-Coder-1.5B-Instruct – điểm s từ logit.</li>
+<li><b>E. Thích nghi:</b> prompting (zero-shot = B) vs fine-tune (full, PEFT: LoRA/QLoRA = D; SFT, RLHF, DPO, GRPO) – siêu tham số.</li>
+<li><b>F. Đánh giá:</b> ma trận nhầm lẫn, recall, FPRR, precision, F1, MCC, AUPRC, τ95, bootstrap, McNemar, rò rỉ dữ liệu.</li>
+<li><b>G. Paper:</b> RQ1–RQ3, threats to validity, hướng phát triển.</li>
+</ul>
+</details>
+</section>
+
+<!-- ===================================================== 2 -->
+<section id="roadmap">
+<h2>2. Lộ trình học đề xuất (khoảng 6–8 giờ)</h2>
+<table>
+<tr><th>Buổi</th><th>Đọc phần</th><th>Mục tiêu sau buổi</th><th>Tự kiểm tra</th></tr>
+<tr><td>1 (1,5 giờ)</td><td>A, B, C</td><td>Giải thích được cảnh báo sai là gì, CodeQL hoạt động ra sao, vì sao Juliet gán nhãn được</td><td>Trắc nghiệm nhóm "Bảo mật &amp; CodeQL"</td></tr>
+<tr><td>2 (2 giờ)</td><td>D, E, F</td><td>Vẽ được khối Transformer, giải thích logit → xác suất → điểm s</td><td>Nhóm "Mô hình"</td></tr>
+<tr><td>3 (2 giờ)</td><td>G, H, I</td><td>Giải thích LoRA bằng công thức, biết chỉnh lr / r / α / epoch</td><td>Nhóm "Fine-tune"</td></tr>
+<tr><td>4 (1,5 giờ)</td><td>J, K, L, M</td><td>Tính tay được recall/FPRR/MCC, giải thích τ95, McNemar, rò rỉ</td><td>Nhóm "Đánh giá" + vấn đáp</td></tr>
+</table>
+</section>
+
+<!-- ===================================================== A -->
+<section id="sast">
+<h2>A. Phân tích tĩnh và cảnh báo sai</h2>
+<h3>A1. Phân tích tĩnh là gì?</h3>
+<p><b>Phân tích tĩnh</b> (Static Analysis, trong bảo mật gọi là <b>SAST</b> – Static Application Security Testing) là kiểm tra mã nguồn <b>mà không chạy chương trình</b>. Ngược lại, <b>phân tích động</b> (DAST, fuzzing) chạy chương trình với đầu vào để quan sát hành vi.</p>
+<div class="grid2">
+<div class="card"><b>Tĩnh (SAST)</b><br>+ Xét được mọi nhánh code, kể cả nhánh hiếm<br>+ Chạy sớm, không cần môi trường chạy<br>− Phải <i>đoán</i> hành vi lúc chạy → dễ báo sai</div>
+<div class="card"><b>Động (DAST / fuzzing)</b><br>+ Lỗi tìm được thường là thật (đã xảy ra)<br>− Chỉ thấy những nhánh đã chạy tới<br>− Cần chạy được chương trình</div>
+</div>
+
+<h3>A2. Vì sao có cảnh báo sai?</h3>
+<p>Bài toán "chương trình này có bao giờ làm X không?" nói chung là <b>không quyết định được</b> (định lý Rice). Vì vậy công cụ phải <b>xấp xỉ</b>:</p>
+<ul>
+<li><b>Xấp xỉ dư (over-approximation)</b>: coi nhiều hành vi là "có thể xảy ra" hơn thực tế → ít bỏ sót nhưng <b>nhiều cảnh báo sai</b>.</li>
+<li><b>Xấp xỉ thiếu (under-approximation)</b>: chỉ báo khi rất chắc → ít báo sai nhưng <b>bỏ sót</b> lỗi.</li>
+</ul>
+<p>Hai khái niệm hay bị hỏi khi vấn đáp:</p>
+<table>
+<tr><th>Thuật ngữ</th><th>Nghĩa</th><th>Hệ quả</th></tr>
+<tr><td><b>Sound</b> (đúng đắn)</td><td>Mọi lỗi thật đều được báo</td><td>Không bỏ sót, nhưng dễ báo sai</td></tr>
+<tr><td><b>Complete</b> (đầy đủ / chính xác)</td><td>Mọi cảnh báo đều là lỗi thật</td><td>Không báo sai, nhưng dễ bỏ sót</td></tr>
+</table>
+<p>Công cụ thực tế như CodeQL không hoàn toàn sound cũng không hoàn toàn complete; mỗi truy vấn chọn một điểm cân bằng.</p>
+<div class="key"><b>Chốt ý:</b> Cảnh báo sai là cái giá của việc phân tích mà không chạy chương trình. Đề tài không thay CodeQL mà thêm tầng 2 để <b>lọc bớt</b> phần báo dư.</div>
+<div class="why"><b>Trong đề tài:</b> Phần Introduction của paper bắt đầu từ đây: nghiên cứu khảo sát lập trình viên cho thấy tỷ lệ báo sai cao là lý do chính khiến họ không dùng công cụ phân tích tĩnh (Johnson et al. 2013; Christakis &amp; Bird 2016).</div>
+</section>
+
+<!-- ===================================================== B -->
+<section id="codeql">
+<h2>B. CodeQL hoạt động bên trong như thế nào?</h2>
+<h3>B1. Ba bước: trích xuất → truy vấn → kết quả</h3>
+<figure>
+<svg viewBox="0 0 900 140" width="100%">
+  <g fill="none" stroke="var(--muted)" stroke-width="1.3">
+    <rect x="10" y="40" width="150" height="60" rx="8"/><rect x="200" y="40" width="160" height="60" rx="8"/>
+    <rect x="400" y="40" width="160" height="60" rx="8"/><rect x="600" y="40" width="130" height="60" rx="8"/><rect x="770" y="40" width="120" height="60" rx="8"/>
+    <path d="M160 70H198M360 70H398M560 70H598M730 70H768" marker-end="url(#ar)" stroke="var(--muted)"/>
+  </g>
+  <g font-size="13" text-anchor="middle" fill="var(--ink)">
+    <text x="85" y="66">Mã nguồn</text><text x="85" y="84" font-size="11" fill="var(--muted)">+ lệnh build</text>
+    <text x="280" y="66" font-weight="700">Extractor</text><text x="280" y="84" font-size="11" fill="var(--muted)">theo dõi trình biên dịch</text>
+    <text x="480" y="66" font-weight="700">CodeQL database</text><text x="480" y="84" font-size="11" fill="var(--muted)">bảng quan hệ: AST, CFG, DFG</text>
+    <text x="665" y="66">Truy vấn QL</text><text x="665" y="84" font-size="11" fill="var(--muted)">.ql / suite</text>
+    <text x="830" y="66">SARIF</text><text x="830" y="84" font-size="11" fill="var(--muted)">cảnh báo</text>
+  </g>
+</svg>
+<figcaption>Hình B1. Quy trình của CodeQL.</figcaption>
+</figure>
+<ol>
+<li><b>Extractor</b>: với C/C++, CodeQL "nghe lén" quá trình biên dịch (nên cần lệnh build) và chuyển mã thành <b>cơ sở dữ liệu quan hệ</b>: cây cú pháp (AST), đồ thị luồng điều khiển (CFG), đồ thị luồng dữ liệu (DFG), kiểu dữ liệu…</li>
+<li><b>Truy vấn QL</b>: QL là ngôn ngữ truy vấn logic, hướng đối tượng (giống Datalog). Mỗi truy vấn mô tả một mẫu lỗi, ví dụ "dữ liệu từ biến môi trường đi tới <code>system()</code>".</li>
+<li><b>Kết quả</b>: xuất ra <b>SARIF</b> – định dạng JSON chuẩn OASIS cho kết quả phân tích tĩnh: mã luật, thông điệp, vị trí, và (nếu có) đường đi dữ liệu.</li>
+</ol>
+
+<h3>B2. Data flow và Taint tracking</h3>
+<ul>
+<li><b>Data flow analysis</b>: tính xem một biến có thể mang giá trị nào và giá trị đó đi đâu trong chương trình. CodeQL mô hình hoá bằng <b>đồ thị luồng dữ liệu</b>: nút là các giá trị lúc chạy, cạnh là việc giá trị chảy từ chỗ này sang chỗ khác.</li>
+<li><b>Local</b> (trong 1 hàm) – nhanh. <b>Global</b> (xuyên hàm, cả chương trình) – tốn hơn, nên truy vấn chỉ định rõ source và sink.</li>
+<li><b>Data flow thường</b> chỉ theo giá trị <i>được giữ nguyên</i>. <b>Taint tracking</b> theo cả bước giá trị bị biến đổi: <code>y = x + 1</code> thì <code>y</code> cũng "bẩn" nếu <code>x</code> bẩn.</li>
+</ul>
+<pre><span class="c">// Source: nơi dữ liệu không tin cậy đi vào</span>
+char *data = getenv(<span class="k">"ADD"</span>);         <span class="c">// SOURCE</span>
+char cmd[100] = <span class="k">"ls "</span>;
+strncat(cmd, data, 100 - strlen(cmd) - 1);  <span class="c">// taint step: cmd bị "nhiễm" từ data</span>
+system(cmd);                                <span class="c">// SINK: dữ liệu bẩn tới nơi nguy hiểm → CẢNH BÁO</span></pre>
+<p><b>Sanitizer / barrier</b>: bước làm sạch dữ liệu (kiểm tra danh sách trắng, escape…). Nếu truy vấn nhận ra sanitizer thì không báo. Nhiều cảnh báo sai xuất hiện vì truy vấn <b>không nhận ra</b> một bước kiểm tra do lập trình viên tự viết.</p>
+
+<h3>B3. Hai loại truy vấn quan trọng</h3>
+<table>
+<tr><th>@kind</th><th>Báo gì</th><th>Ví dụ trong đề tài</th></tr>
+<tr><td><code>problem</code></td><td>Một vị trí</td><td>Nhiều truy vấn tràn bộ đệm (CWE-121) – thường <b>không có đường đi</b></td></tr>
+<tr><td><code>path-problem</code></td><td>Vị trí + <b>đường đi</b> từ source tới sink (trong SARIF là <code>codeFlows</code>)</td><td><code>cpp/command-line-injection</code> (CWE-78), <code>cpp/tainted-format-string</code> (CWE-134)</td></tr>
+</table>
+<p>Truy vấn được gắn thẻ CWE dạng <code>external/cwe/cwe-078</code> và gom thành <b>bộ truy vấn (suite)</b>: <code>code-scanning</code> (ít, chính xác cao) → <code>security-extended</code> → <code>security-and-quality</code> (nhiều nhất). Đề tài dùng bộ rộng nhất để có nhiều cảnh báo (kể cả sai) rồi lọc theo CWE.</p>
+<div class="key"><b>Chốt ý:</b> Đường đi source → sink là "ngữ cảnh vàng" cho SLM: nó cho biết dữ liệu đến từ đâu, qua bước nào. Đây là lý do đề tài dùng CodeQL thay vì Semgrep (bản miễn phí của Semgrep chỉ phân tích trong một hàm với C/C++).</div>
+<div class="warn"><b>Lưu ý thực hành:</b> Với C/C++, CodeQL có chế độ không cần build (<code>build-mode: none</code>, từ CLI 2.21.4) nhưng tài liệu GitHub ghi có thể kém chính xác hơn. Juliet build được, nên nhóm build thủ công.</div>
+</section>
+
+<!-- ===================================================== C -->
+<section id="cwe">
+<h2>C. Ba loại lỗi (CWE) và bộ dữ liệu Juliet</h2>
+<p><b>CWE</b> (Common Weakness Enumeration, do MITRE quản lý) là danh mục các <i>loại điểm yếu</i>. Khác với <b>CVE</b> là <i>một lỗ hổng cụ thể</i> trong một phần mềm cụ thể.</p>
+<h3>C1. CWE-78 – Chèn lệnh hệ điều hành</h3>
+<div class="grid2">
+<pre><span class="b">// THẬT: dữ liệu từ ngoài vào system()</span>
+char cmd[100] = "ls ";
+strncat(cmd, getenv("ADD"), 99 - strlen(cmd));
+system(cmd);  <span class="c">// ADD="; rm -rf ~" → chạy lệnh tuỳ ý</span></pre>
+<pre><span class="g">// SAI: dữ liệu là hằng số</span>
+char cmd[100] = "ls ";
+strcat(cmd, "*.txt");
+system(cmd);  <span class="c">// người dùng không điều khiển được</span></pre>
+</div>
+<h3>C2. CWE-134 – Chuỗi định dạng không kiểm soát</h3>
+<div class="grid2">
+<pre><span class="b">// THẬT</span>
+fgets(data, 100, stdin);
+printf(data);   <span class="c">// "%x%x%n" → đọc/ghi bộ nhớ</span></pre>
+<pre><span class="g">// ĐÃ SỬA</span>
+fgets(data, 100, stdin);
+printf("%s", data);  <span class="c">// data chỉ là dữ liệu, không là định dạng</span></pre>
+</div>
+<h3>C3. CWE-121 – Tràn bộ đệm trên ngăn xếp (stack)</h3>
+<div class="grid2">
+<pre><span class="b">// THẬT</span>
+char dest[10];
+char src[] = "AAAAAAAAAAAAAAAAAAAA"; <span class="c">// 20 ký tự</span>
+strcpy(dest, src);  <span class="c">// ghi quá 10 byte → đè stack</span></pre>
+<pre><span class="g">// ĐÃ SỬA</span>
+char dest[50];
+char src[] = "AAAAAAAAAAAAAAAAAAAA";
+strcpy(dest, src);  <span class="c">// đủ chỗ</span></pre>
+</div>
+<p>CWE-121 khó hơn với SLM vì phải <b>so kích thước</b> (10 vs 20, vòng lặp chạy mấy lần…), không chỉ nhìn "dữ liệu từ đâu tới".</p>
+
+<h3>C4. Juliet C/C++ 1.3 – vì sao gán nhãn tự động được?</h3>
+<p>Juliet (NIST SARD) có <b>64.099 test case C/C++ thuộc 118 CWE</b>. Mỗi test case viết theo cùng một khuôn:</p>
+<table>
+<tr><th>Hàm</th><th>Ý nghĩa</th><th>Nhãn cảnh báo nằm ở đây</th></tr>
+<tr><td><code>..._bad()</code>, <code>badSink()</code></td><td>Có lỗi thật</td><td><b>1 – thật</b></td></tr>
+<tr><td><code>goodG2B()</code></td><td>Good source → Bad sink: nguồn an toàn, đích giữ nguyên</td><td>0 – sai</td></tr>
+<tr><td><code>goodB2G()</code></td><td>Bad source → Good sink: nguồn nguy hiểm nhưng đích đã kiểm tra</td><td>0 – sai</td></tr>
+<tr><td><code>good1()</code>, <code>good2()</code>…</td><td>Các biến thể đã sửa khác</td><td>0 – sai</td></tr>
+</table>
+<p>Tên file: <code>CWE78_OS_Command_Injection__<b>char_environment_system</b>_<b>54</b>b.c</code></p>
+<ul>
+<li><b>Biến thể chức năng</b> (functional variant) <code>char_environment_system</code>: tổ hợp nguồn (biến môi trường) + đích (<code>system</code>).</li>
+<li><b>Biến thể luồng</b> (flow variant) <code>54</code>: cách dữ liệu/điều khiển chảy (01 là đơn giản nhất; các số khác thêm if, vòng lặp, con trỏ hàm, nhiều file a/b/c…).</li>
+</ul>
+<div class="warn"><b>Bẫy lớn:</b> Tên hàm (<code>bad</code>/<code>good</code>) và comment (<code>/* FLAW */</code>, <code>/* FIX */</code>) <b>lộ đáp án</b>. Nếu không xoá, mô hình chỉ cần đọc tên là đúng → điểm cao giả. Vì vậy phải <b>ẩn danh hoá</b>.</div>
+<div class="why"><b>Trong đề tài:</b> Bạn 1 làm toàn bộ phần này theo thẻ việc. Cậu cần nắm để kiểm tra lại và viết mục Dataset Construction.</div>
+</section>
+
+<!-- ===================================================== D -->
+<section id="lm">
+<h2>D. Mô hình ngôn ngữ, LLM và SLM</h2>
+<h3>D1. Mô hình ngôn ngữ làm gì?</h3>
+<p>Một mô hình ngôn ngữ (dạng sinh văn bản) học một việc duy nhất: <b>đoán token tiếp theo</b>. Cho chuỗi đầu vào, nó trả về một <b>phân phối xác suất</b> trên toàn bộ từ vựng cho vị trí kế tiếp. Viết văn, viết code, trả lời câu hỏi đều là lặp lại việc này.</p>
+<div class="formula">P(token<sub>t</sub> | token<sub>1</sub>, …, token<sub>t−1</sub>)</div>
+<p><b>Token</b>: mảnh văn bản mà mô hình xử lý (có thể là cả từ, một phần từ, dấu câu). Bộ <b>tokenizer</b> (thường dùng BPE – Byte Pair Encoding) cắt văn bản thành token và đổi thành số.</p>
+
+<h3>D2. LLM và SLM khác nhau thế nào?</h3>
+<table>
+<tr><th></th><th>LLM (mô hình lớn)</th><th>SLM (mô hình nhỏ)</th></tr>
+<tr><td>Số tham số</td><td>Hàng chục – hàng trăm tỷ</td><td>Khoảng 0,5 – vài tỷ (không có ranh giới chuẩn; trong paper nhóm định nghĩa là "chạy được trên 1 GPU phổ thông")</td></tr>
+<tr><td>Phần cứng</td><td>Nhiều GPU cao cấp hoặc API đám mây</td><td>1 GPU 8–16 GB, có khi chạy được trên CPU</td></tr>
+<tr><td>Ưu điểm</td><td>Suy luận tốt, kiến thức rộng</td><td>Rẻ, nhanh, chạy cục bộ (mã không ra ngoài), dễ tinh chỉnh</td></tr>
+<tr><td>Nhược điểm</td><td>Đắt, lộ dữ liệu nếu dùng API</td><td>Suy luận yếu hơn, dễ bị lệch về một câu trả lời</td></tr>
+</table>
+
+<h3>D3. Các cách phân loại mô hình</h3>
+<div class="grid3">
+<div class="card"><b>Theo kiến trúc</b><br>• <b>Encoder-only</b> (BERT, CodeBERT): hiểu/phân loại<br>• <b>Decoder-only</b> (GPT, Qwen, Llama): sinh văn bản<br>• <b>Encoder-decoder</b> (T5, CodeT5): dịch, tóm tắt</div>
+<div class="card"><b>Theo giai đoạn</b><br>• <b>Base</b>: chỉ tiền huấn luyện, biết "nối chữ"<br>• <b>Instruct / Chat</b>: đã hậu huấn luyện để làm theo chỉ dẫn → đề tài dùng bản này</div>
+<div class="card"><b>Theo cấu trúc tính</b><br>• <b>Dense</b>: mọi tham số đều chạy<br>• <b>MoE</b> (Mixture of Experts): mỗi token chỉ qua vài "chuyên gia"<br>• Theo miền: tổng quát vs chuyên code</div>
+</div>
+
+<h3>D4. Mô hình của đề tài: Qwen2.5-Coder-1.5B-Instruct</h3>
+<table>
+<tr><th>Thuộc tính</th><th>Giá trị (theo model card chính thức)</th></tr>
+<tr><td>Số tham số</td><td>1,54 tỷ (1,31 tỷ không tính lớp embedding)</td></tr>
+<tr><td>Số lớp Transformer</td><td>28</td></tr>
+<tr><td>Đầu attention</td><td>12 cho Q, 2 cho KV (GQA)</td></tr>
+<tr><td>Độ dài ngữ cảnh</td><td>32.768 token</td></tr>
+<tr><td>Thành phần</td><td>RoPE, SwiGLU, RMSNorm, bias ở QKV, embedding đầu vào/đầu ra dùng chung</td></tr>
+<tr><td>Giai đoạn</td><td>Tiền huấn luyện + hậu huấn luyện (bản Instruct)</td></tr>
+<tr><td>Dữ liệu huấn luyện</td><td>Khoảng 5,5 nghìn tỷ token (mã nguồn, văn bản gắn với mã, dữ liệu tổng hợp)</td></tr>
+</table>
+<div class="key"><b>Chốt ý:</b> Chọn mô hình này vì: chuyên về code, có bản Instruct, đủ nhỏ để chạy và tinh chỉnh trên Colab T4. Bộ nhớ trọng số ước tính: 1,54 tỷ × 2 byte (fp16) ≈ 3,1 GB; ở 4-bit ≈ 0,8 GB (chưa tính bộ nhớ cho tính toán).</div>
+</section>
+
+<!-- ===================================================== E -->
+<section id="transformer">
+<h2>E. Bên trong một Transformer decoder-only</h2>
+<figure>
+<svg viewBox="0 0 760 430" width="100%" style="max-width:640px">
+  <g fill="none" stroke="var(--muted)" stroke-width="1.3">
+    <rect x="250" y="370" width="260" height="40" rx="6"/>
+    <rect x="250" y="315" width="260" height="38" rx="6"/>
+    <rect x="200" y="95" width="360" height="200" rx="10" stroke-dasharray="5 4" stroke="var(--accent)"/>
+    <rect x="250" y="240" width="260" height="36" rx="6"/>
+    <rect x="250" y="190" width="260" height="36" rx="6" stroke="var(--accent-3)"/>
+    <rect x="250" y="155" width="260" height="30" rx="6"/>
+    <rect x="250" y="110" width="260" height="36" rx="6" stroke="var(--accent-2)"/>
+    <rect x="250" y="45" width="260" height="36" rx="6"/>
+    <rect x="250" y="2" width="260" height="32" rx="6"/>
+    <path d="M380 370V355M380 315V278M380 240V228M380 190V187M380 155V148M380 110V83M380 45V36" marker-end="url(#ar)"/>
+    <path d="M520 258H580V200H512M520 168H580V128H512" stroke="var(--accent)"/>
+  </g>
+  <g font-size="13" text-anchor="middle" fill="var(--ink)">
+    <text x="380" y="395">Token IDs (tokenizer)</text>
+    <text x="380" y="339">Embedding: mỗi token → vector</text>
+    <text x="380" y="263">RMSNorm</text>
+    <text x="380" y="213">Self-Attention (GQA + RoPE, che tương lai)</text>
+    <text x="380" y="175">RMSNorm</text>
+    <text x="380" y="133">FFN SwiGLU</text>
+    <text x="380" y="68">RMSNorm cuối → LM head</text>
+    <text x="380" y="23">Logits → Softmax → P(token tiếp)</text>
+  </g>
+  <g font-size="12" fill="var(--accent)"><text x="590" y="232">+ residual</text><text x="590" y="152">+ residual</text>
+  <text x="120" y="200" text-anchor="middle">× 28 lớp</text><text x="120" y="218" text-anchor="middle" font-size="11" fill="var(--muted)">(Qwen2.5-Coder-1.5B)</text></g>
+</svg>
+<figcaption>Hình E1. Một khối Transformer (pre-norm). Khung đứt nét lặp 28 lần.</figcaption>
+</figure>
+
+<h3>E1. Embedding</h3>
+<p>Mỗi token ID được tra bảng thành một <b>vector</b> (danh sách số thực). Vector này là "biểu diễn ý nghĩa" ban đầu của token. Qwen dùng chung bảng này cho đầu ra (tied embeddings) để tiết kiệm tham số.</p>
+
+<h3>E2. Self-Attention – trái tim của Transformer</h3>
+<p>Mỗi token tự hỏi: "những token nào trước tôi liên quan tới tôi?" Cụ thể, từ vector của token tính ra 3 vector:</p>
+<ul>
+<li><b>Q (Query)</b> – tôi đang tìm gì; <b>K (Key)</b> – tôi chứa gì để được tìm; <b>V (Value)</b> – nội dung tôi đưa ra nếu được chọn.</li>
+</ul>
+<div class="formula">Attention(Q, K, V) = softmax( Q·Kᵀ / √d<sub>k</sub> ) · V</div>
+<p>Q·Kᵀ đo độ "khớp" giữa các token; chia √d<sub>k</sub> để số không quá lớn; softmax biến thành trọng số tổng bằng 1; nhân V để lấy tổng có trọng số. Với mô hình sinh văn bản, có <b>mặt nạ nhân quả</b>: token chỉ nhìn được token phía trước.</p>
+<p><b>Ví dụ trong đề tài:</b> khi xử lý token <code>system</code>, attention có thể "nhìn lại" token <code>getenv</code> ở vài dòng trước → mô hình nối được nguồn và đích.</p>
+<ul>
+<li><b>Multi-head</b>: chạy nhiều attention song song, mỗi "đầu" học một kiểu quan hệ khác.</li>
+<li><b>GQA (Grouped-Query Attention)</b>: nhiều đầu Q dùng chung một cặp K/V. Qwen 1.5B có 12 đầu Q và 2 đầu KV → mỗi KV phục vụ 6 đầu Q → giảm bộ nhớ khi suy luận (KV cache).</li>
+<li><b>RoPE (Rotary Position Embedding)</b>: mã hoá vị trí bằng cách "xoay" vector Q và K theo vị trí, giúp attention biết khoảng cách giữa các token.</li>
+</ul>
+
+<h3>E3. FFN (mạng truyền thẳng) với SwiGLU</h3>
+<p>Sau attention, mỗi token đi qua một mạng 2 lớp riêng (cùng trọng số cho mọi token). Đây là nơi chứa phần lớn "kiến thức". SwiGLU là dạng có cổng:</p>
+<div class="formula">FFN(x) = W<sub>down</sub> · ( Swish(W<sub>gate</sub>·x) ⊙ (W<sub>up</sub>·x) )</div>
+<p>Tên các ma trận <code>gate_proj</code>, <code>up_proj</code>, <code>down_proj</code> sẽ xuất hiện khi chọn <b>target_modules</b> cho LoRA.</p>
+
+<h3>E4. RMSNorm và Residual</h3>
+<ul>
+<li><b>RMSNorm</b>: chuẩn hoá vector theo căn bậc hai trung bình bình phương (đơn giản hơn LayerNorm vì không trừ trung bình) → huấn luyện ổn định.</li>
+<li><b>Residual (kết nối tắt)</b>: cộng đầu vào vào đầu ra của mỗi khối (x + f(x)) → tín hiệu và gradient đi qua 28 lớp mà không bị mất.</li>
+</ul>
+
+<h3>E5. Logits và Softmax – nơi sinh ra điểm s của đề tài</h3>
+<p>Ở cuối, vector của vị trí cuối cùng được nhân với ma trận đầu ra (LM head) → <b>logits</b>: một con số cho <b>mỗi</b> token trong từ vựng. <b>Softmax</b> biến logits thành xác suất:</p>
+<div class="formula">P(i) = e<sup>z<sub>i</sub></sup> / Σ<sub>j</sub> e<sup>z<sub>j</sub></sup></div>
+<p>Đề tài chỉ lấy 2 logit: của token <code>REAL</code> và <code>FALSE</code>, rồi softmax trên 2 số đó:</p>
+<div class="formula">s = P(REAL) / (P(REAL) + P(FALSE)) = softmax([z<sub>REAL</sub>, z<sub>FALSE</sub>])[0]</div>
+<div class="key"><b>Chốt ý:</b> Toàn bộ Transformer chỉ là: token → vector → (attention + FFN) × 28 → logits → xác suất. Đề tài "đọc trộm" xác suất của 2 từ REAL/FALSE thay vì để mô hình viết câu trả lời dài → có điểm liên tục để chọn ngưỡng và vẽ đường PR.</div>
+<div class="warn"><b>Lưu ý code:</b> "REAL" và "FALSE" có thể bị tokenizer cắt thành nhiều token. Lấy <b>token đầu tiên</b> của mỗi từ và kiểm tra hai token đầu này <b>khác nhau</b>.</div>
+</section>
+
+<!-- ===================================================== F -->
+<section id="infer">
+<h2>F. Suy luận: chat template và các tham số sinh</h2>
+<h3>F1. Chat template</h3>
+<p>Mô hình Instruct được huấn luyện với định dạng hội thoại có vai trò <code>system</code> / <code>user</code> / <code>assistant</code> và token đặc biệt. Khi gọi phải dùng <code>tokenizer.apply_chat_template(..., add_generation_prompt=True)</code>, nếu không mô hình sẽ trả lời kém.</p>
+<h3>F2. Tham số sinh văn bản (khi cho mô hình viết)</h3>
+<table>
+<tr><th>Tham số</th><th>Tác dụng</th><th>Đề tài dùng</th></tr>
+<tr><td><b>temperature</b></td><td>Chia logits cho T trước softmax. T nhỏ → chắc chắn, lặp lại; T lớn → đa dạng, ngẫu nhiên</td><td>Không cần (đọc logit trực tiếp). Nếu sinh lời giải thích: greedy hoặc T thấp</td></tr>
+<tr><td><b>top-k</b></td><td>Chỉ chọn trong k token xác suất cao nhất</td><td>Không dùng</td></tr>
+<tr><td><b>top-p</b> (nucleus)</td><td>Chọn trong tập token nhỏ nhất có tổng xác suất ≥ p</td><td>Không dùng</td></tr>
+<tr><td><b>max_new_tokens</b></td><td>Số token tối đa được sinh</td><td>1 (chỉ cần vị trí đầu tiên)</td></tr>
+<tr><td><b>greedy</b> (do_sample=False)</td><td>Luôn chọn token xác suất cao nhất → kết quả lặp lại được</td><td>Dùng nếu sinh giải thích cho demo</td></tr>
+<tr><td><b>độ dài ngữ cảnh</b></td><td>Prompt + đầu ra không vượt 32K; dài hơn thì tốn bộ nhớ và chậm</td><td>Cắt về ngân sách token (chốt sau khi đo)</td></tr>
+</table>
+<h3>F3. Độ chính xác số (precision) và lượng tử hoá</h3>
+<table>
+<tr><th>Kiểu</th><th>Byte/tham số</th><th>1,54 tỷ tham số ≈</th><th>Ghi chú</th></tr>
+<tr><td>fp32</td><td>4</td><td>6,2 GB</td><td>Chuẩn khi huấn luyện truyền thống</td></tr>
+<tr><td>fp16 / bf16</td><td>2</td><td>3,1 GB</td><td>T4 hỗ trợ fp16, không hỗ trợ bf16 tốc độ cao</td></tr>
+<tr><td>int8</td><td>1</td><td>1,5 GB</td><td></td></tr>
+<tr><td>4-bit (NF4)</td><td>0,5</td><td>0,8 GB</td><td>Dùng trong QLoRA</td></tr>
+</table>
+<div class="warn"><b>Quan trọng cho tính công bằng:</b> B và D phải suy luận cùng độ chính xác (ví dụ cả hai fp16; D = mô hình gốc fp16 + adapter LoRA). Nếu B chạy fp16 còn D chạy 4-bit, khác biệt giữa B và D không còn chỉ do tinh chỉnh.</div>
+</section>
+
+<!-- ===================================================== G -->
+<section id="adapt">
+<h2>G. Làm mô hình giỏi bài toán: Prompting hay Fine-tune?</h2>
+<h3>G1. Hai họ phương pháp</h3>
+<div class="grid2">
+<div class="card"><b>Prompting – không đổi trọng số</b><br>
+• <b>Zero-shot</b>: chỉ mô tả nhiệm vụ → <span class="tag">cấu hình B</span><br>
+• <b>Few-shot</b> (in-context learning): thêm vài ví dụ có đáp án vào prompt<br>
+• <b>Chain-of-Thought</b>: yêu cầu suy luận từng bước trước khi kết luận<br>
+• <b>RAG / truy xuất</b>: tự động tìm ví dụ/tài liệu liên quan đưa vào prompt (hướng "few-shot truy xuất" để sau)</div>
+<div class="card"><b>Fine-tuning – đổi trọng số</b><br>
+• <b>Full fine-tune</b>: cập nhật mọi tham số<br>
+• <b>PEFT</b> (Parameter-Efficient): chỉ học một phần nhỏ tham số – LoRA, QLoRA, Adapter, Prefix/Prompt tuning, IA³, DoRA…<br>
+• <span class="tag">cấu hình D</span> = SFT + QLoRA</div>
+</div>
+
+<h3>G2. Các kiểu fine-tune theo "dạy cái gì"</h3>
+<table>
+<tr><th>Kiểu</th><th>Dữ liệu</th><th>Ý tưởng</th><th>Dùng khi</th></tr>
+<tr><td><b>Tiền huấn luyện tiếp</b> (continued pretraining)</td><td>Văn bản/mã thô rất nhiều</td><td>Học thêm kiến thức miền</td><td>Miền mới hoàn toàn</td></tr>
+<tr><td><b>SFT</b> (Supervised Fine-Tuning) / instruction tuning</td><td>Cặp (đầu vào, đầu ra đúng)</td><td>Học bắt chước đáp án mẫu</td><td>Có nhãn rõ → <b>đề tài dùng cái này</b></td></tr>
+<tr><td><b>RLHF</b></td><td>Đánh giá của con người + mô hình thưởng</td><td>Tối ưu theo điểm thưởng (PPO)</td><td>Căn chỉnh hành vi</td></tr>
+<tr><td><b>DPO</b></td><td>Cặp (câu trả lời tốt, câu trả lời kém)</td><td>Học ưu tiên trực tiếp, không cần mô hình thưởng riêng</td><td>Có dữ liệu so sánh</td></tr>
+<tr><td><b>RL với thưởng kiểm chứng được</b> (ví dụ GRPO)</td><td>Bài toán có đáp án kiểm tra được</td><td>Mô hình tự sinh lời giải, được thưởng khi đúng</td><td>Dạy suy luận (R2Vul, nghiên cứu GRPO cho lỗ hổng) → hướng paper sau</td></tr>
+<tr><td><b>Chưng cất</b> (distillation)</td><td>Đầu ra của mô hình lớn ("thầy")</td><td>Mô hình nhỏ bắt chước mô hình lớn</td><td>Muốn SLM có khả năng giải thích như LLM</td></tr>
+</table>
+
+<h3>G3. Đề tài chọn gì và vì sao?</h3>
+<div class="key">
+<b>Lựa chọn:</b> <b>SFT</b> bằng <b>QLoRA</b>, coi phân loại như sinh 1 token: đầu vào = prompt (giống hệt B), đầu ra = <code>REAL</code> hoặc <code>FALSE</code>. Hàm mất mát <b>chỉ tính trên token trả lời</b> (không học thuộc prompt).<br><br>
+<b>Vì sao:</b> (1) có sẵn nhãn từ Juliet → SFT là cách trực tiếp nhất; (2) QLoRA đủ nhẹ cho Colab T4; (3) giữ nguyên prompt giữa B và D để <b>khác biệt chỉ do tinh chỉnh</b>; (4) RL/DPO/chưng cất tốn công hơn nhiều, để cho paper sau.
+</div>
+<p><b>Một mẫu huấn luyện trông như thế này:</b></p>
+<pre>[system]  You are a security code reviewer...
+[user]    Weakness: CWE-78 ... Data-flow path: ... Function: ```c ... /* ALERT */ ...```
+          Answer with exactly one word: REAL or FALSE.
+[assistant] <span class="g">REAL</span>      ← chỉ token này được tính loss</pre>
+<p><b>Mất mát (loss)</b> là cross-entropy: −log P(đáp án đúng). Mô hình đoán đúng với xác suất 0,9 → loss ≈ 0,105; xác suất 0,1 → loss ≈ 2,3. Huấn luyện = chỉnh tham số để giảm loss trung bình.</p>
+</section>
+
+<!-- ===================================================== H -->
+<section id="lora">
+<h2>H. LoRA và QLoRA – cơ chế bên trong</h2>
+<h3>H1. Ý tưởng LoRA</h3>
+<p>LoRA (Hu et al., ICLR 2022) <b>đóng băng</b> trọng số gốc và <b>chèn</b> thêm cặp ma trận hạng thấp có thể huấn luyện vào các lớp. Theo bài gốc, so với fine-tune toàn bộ GPT-3 175B, số tham số cần huấn luyện giảm khoảng 10.000 lần, bộ nhớ GPU giảm khoảng 3 lần, và không làm chậm suy luận.</p>
+<figure>
+<svg viewBox="0 0 720 230" width="100%" style="max-width:620px">
+  <g fill="none" stroke-width="1.4">
+    <rect x="60" y="60" width="150" height="110" rx="6" stroke="var(--muted)"/>
+    <rect x="400" y="60" width="40" height="110" rx="4" stroke="var(--accent-2)"/>
+    <rect x="460" y="95" width="150" height="40" rx="4" stroke="var(--accent-2)"/>
+    <path d="M135 200V172M135 58V25M420 200V172M535 93V60" stroke="var(--muted)"/>
+  </g>
+  <g font-size="13" text-anchor="middle" fill="var(--ink)">
+    <text x="135" y="110">W₀ (d × k)</text><text x="135" y="130" font-size="11" fill="var(--muted)">ĐÓNG BĂNG</text>
+    <text x="420" y="120" fill="var(--accent-2)">B</text><text x="420" y="188" font-size="11" fill="var(--muted)">d × r</text>
+    <text x="535" y="120" fill="var(--accent-2)">A</text><text x="535" y="150" font-size="11" fill="var(--muted)">r × k</text>
+    <text x="300" y="118" font-size="22">+</text>
+    <text x="360" y="20" font-size="14">h = W₀·x + (α/r)·B·A·x</text>
+    <text x="510" y="215" font-size="11.5" fill="var(--accent-2)">chỉ B và A được huấn luyện (r rất nhỏ)</text>
+  </g>
+</svg>
+<figcaption>Hình H1. LoRA: cộng một "bản vá" hạng thấp B·A vào ma trận gốc W₀.</figcaption>
+</figure>
+<div class="formula">W = W₀ + ΔW = W₀ + (α / r) · B · A,&nbsp;&nbsp; B ∈ ℝ<sup>d×r</sup>, A ∈ ℝ<sup>r×k</sup>, r ≪ min(d, k)</div>
+<ul>
+<li><b>Khởi tạo:</b> A ngẫu nhiên (Gauss), <b>B = 0</b> → lúc bắt đầu ΔW = 0, mô hình y hệt bản gốc.</li>
+<li><b>Tiết kiệm bao nhiêu?</b> Ví dụ ma trận 1536 × 1536: đầy đủ = 2.359.296 tham số; LoRA r = 16: 1536×16 + 16×1536 = 49.152 tham số (≈ 2,1%).</li>
+<li><b>Gộp (merge):</b> sau khi học xong có thể cộng ΔW vào W₀ → suy luận không chậm hơn.</li>
+<li><b>Vì sao hạng thấp đủ dùng?</b> Giả thuyết của bài gốc: thay đổi cần thiết khi thích nghi một nhiệm vụ có "chiều nội tại" thấp.</li>
+</ul>
+
+<h3>H2. QLoRA = LoRA + mô hình gốc nén 4-bit</h3>
+<p>QLoRA (Dettmers et al., NeurIPS 2023): mô hình gốc được <b>đóng băng và lượng tử hoá 4-bit</b>; gradient truyền ngược qua nó vào các adapter LoRA. Bài báo đưa ra 3 kỹ thuật tiết kiệm bộ nhớ:</p>
+<table>
+<tr><th>Kỹ thuật</th><th>Ý nghĩa dễ hiểu</th></tr>
+<tr><td><b>NF4</b> (4-bit NormalFloat)</td><td>Kiểu số 4-bit thiết kế cho trọng số có phân phối chuẩn: 16 mức giá trị được đặt theo phân vị của phân phối chuẩn, nên giữ thông tin tốt hơn chia đều</td></tr>
+<tr><td><b>Double quantization</b></td><td>Lượng tử hoá luôn cả các "hằng số tỷ lệ" của từng khối trọng số → giảm thêm bộ nhớ</td></tr>
+<tr><td><b>Paged optimizers</b></td><td>Khi bộ nhớ GPU tăng đột biến, tạm chuyển trạng thái optimizer sang RAM → tránh tràn bộ nhớ</td></tr>
+</table>
+<p>Theo bài báo, QLoRA tinh chỉnh được mô hình 65B trên một GPU 48 GB mà vẫn giữ hiệu năng tương đương tinh chỉnh 16-bit. Với mô hình 1,5B của đề tài, T4 16 GB là dư.</p>
+<p><b>Luồng tính khi huấn luyện:</b> trọng số 4-bit → <i>giải nén</i> sang fp16 khi cần tính → cộng nhánh LoRA (fp16/fp32) → loss → gradient chỉ cập nhật A, B.</p>
+<div class="key"><b>Chốt ý:</b> LoRA giảm <i>số tham số cần học</i>; QLoRA giảm thêm <i>bộ nhớ chứa mô hình gốc</i>. Kết quả: tinh chỉnh được trên GPU rẻ, file adapter chỉ vài chục MB.</div>
+<div class="why"><b>Khi vấn đáp hay bị hỏi:</b> "Sao không fine-tune toàn bộ?" → Tốn bộ nhớ (trọng số + gradient + trạng thái Adam ≈ nhiều lần kích thước mô hình), dễ quá khớp với dữ liệu nhỏ, và LoRA thường đạt kết quả gần tương đương với chi phí thấp hơn nhiều.</div>
+</section>
+
+<!-- ===================================================== I -->
+<section id="hparams">
+<h2>I. Siêu tham số quan trọng và cách chỉnh</h2>
+<p><b>Tham số</b> = các con số mô hình tự học (trọng số, A, B). <b>Siêu tham số</b> = các con số <i>người</i> đặt trước khi học. Chỉnh siêu tham số <b>chỉ dựa trên tập validation</b>, không bao giờ trên tập test.</p>
+<table>
+<tr><th>Siêu tham số</th><th>Tác dụng</th><th>Quá cao →</th><th>Quá thấp →</th><th>Khởi điểm đề tài</th></tr>
+<tr><td><b>learning rate</b> (lr)</td><td>Bước nhảy mỗi lần cập nhật</td><td>Loss dao động/nổ, mô hình "quên"</td><td>Học rất chậm, loss gần như không giảm</td><td>2e-4 (phổ biến cho LoRA); thử 1e-4, 5e-5</td></tr>
+<tr><td><b>epochs</b></td><td>Số lần duyệt hết dữ liệu train</td><td>Quá khớp: loss train giảm, loss val tăng</td><td>Chưa học đủ</td><td>1–2; theo dõi loss val</td></tr>
+<tr><td><b>batch size</b> + <b>gradient accumulation</b></td><td>Số mẫu mỗi lần cập nhật. Batch hiệu dụng = batch × số bước tích luỹ</td><td>Tràn VRAM (batch); cập nhật ít</td><td>Gradient nhiễu</td><td>batch 4–8 × tích luỹ 4 → hiệu dụng 16–32</td></tr>
+<tr><td><b>warmup</b> + <b>scheduler</b></td><td>Tăng lr từ 0 trong vài % bước đầu, rồi giảm dần (cosine/linear)</td><td>—</td><td>Không warmup: dễ mất ổn định lúc đầu</td><td>warmup 3–5%, cosine</td></tr>
+<tr><td><b>max_seq_length</b></td><td>Độ dài tối đa của 1 mẫu</td><td>Tốn VRAM, chậm</td><td>Bị cắt mất phần code quan trọng</td><td>Theo phân vị 95% độ dài prompt đo được</td></tr>
+<tr><td><b>r</b> (rank LoRA)</td><td>"Dung lượng" của bản vá</td><td>Nhiều tham số hơn, dễ quá khớp</td><td>Không đủ sức học</td><td>16 (thử 8, 32)</td></tr>
+<tr><td><b>α</b> (lora_alpha)</td><td>Hệ số khuếch đại, ΔW nhân α/r</td><td>Cập nhật quá mạnh</td><td>Cập nhật yếu</td><td>32 (= 2r, quy ước hay dùng)</td></tr>
+<tr><td><b>lora_dropout</b></td><td>Tắt ngẫu nhiên một phần nhánh LoRA khi học → chống quá khớp</td><td>Học chậm</td><td>Dễ quá khớp</td><td>0–0,05</td></tr>
+<tr><td><b>target_modules</b></td><td>Ma trận nào được gắn LoRA</td><td>Nhiều tham số hơn</td><td>Học kém</td><td>Mọi lớp tuyến tính: q,k,v,o,gate,up,down</td></tr>
+<tr><td><b>weight decay</b></td><td>Phạt trọng số lớn</td><td>Học kém</td><td>Dễ quá khớp</td><td>0–0,01</td></tr>
+<tr><td><b>seed</b></td><td>Cố định ngẫu nhiên → tái lập</td><td colspan="2">Không phải "cao/thấp": chạy 3 seed để đo độ dao động</td><td>0, 1, 2</td></tr>
+</table>
+<p class="small">Bài QLoRA báo cáo rằng cần gắn LoRA vào <i>mọi</i> lớp tuyến tính của khối Transformer để đạt hiệu năng tương đương tinh chỉnh toàn bộ; đó là lý do đề tài chọn đủ 7 loại ma trận. Các giá trị khởi điểm khác là thông lệ thực hành, cần kiểm chứng trên tập val.</p>
+
+<h3>I1. Đọc đường loss để chẩn đoán</h3>
+<div class="grid3">
+<div class="card"><b>Khoẻ mạnh</b><br>Loss train và val cùng giảm rồi đi ngang gần nhau.</div>
+<div class="card"><b>Quá khớp</b><br>Train tiếp tục giảm, val bắt đầu tăng → giảm epoch, tăng dropout, giảm r, dừng sớm.</div>
+<div class="card"><b>Chưa khớp / lr sai</b><br>Cả hai giảm rất chậm → tăng lr hoặc epoch. Dao động mạnh/nổ → giảm lr.</div>
+</div>
+
+<h3>I2. Mất cân bằng lớp</h3>
+<p>Nếu cảnh báo sai nhiều hơn hẳn cảnh báo thật, mô hình học "cứ đoán FALSE là đúng phần lớn". Cách xử lý được chốt: <b>giảm mẫu lớp đông xuống tỷ lệ 1:1 chỉ trong tập train</b>; tập val/test giữ phân phối tự nhiên để đo đúng thực tế.</p>
+<h3>I3. Quy trình chỉnh đề xuất (tối đa 4–6 lần chạy)</h3>
+<ol>
+<li>Chạy cấu hình khởi điểm, 1 seed, xem loss train/val và recall/FPRR trên val.</li>
+<li>Chỉ đổi <b>một</b> thứ mỗi lần: lr trước, sau đó epoch, cuối cùng r.</li>
+<li>Chọn cấu hình tốt nhất theo <b>một</b> tiêu chí đặt trước (ví dụ FPRR tại τ95 trên val).</li>
+<li>Chạy cấu hình đó với 3 seed → báo cáo trung bình. Ghi mọi lần thử vào log để viết phần Implementation.</li>
+</ol>
+</section>
+
+<!-- ===================================================== J -->
+<section id="eval">
+<h2>J. Đánh giá: các độ đo và thống kê</h2>
+<h3>J1. Ma trận nhầm lẫn (theo cách đề tài định nghĩa)</h3>
+<p>Lớp dương = <b>cảnh báo thật</b>. "Giữ" = mô hình nói REAL.</p>
+<table style="max-width:560px">
+<tr><th></th><th>Thật (label 1)</th><th>Sai (label 0)</th></tr>
+<tr><th>Giữ (pred 1)</th><td><b>TP</b> – giữ đúng lỗi thật</td><td><b>FP</b> – vẫn còn cảnh báo sai</td></tr>
+<tr><th>Lọc (pred 0)</th><td><b>FN</b> – <span style="color:var(--bad)">lọc nhầm lỗi thật (nguy hiểm nhất)</span></td><td><b>TN</b> – lọc đúng cảnh báo sai</td></tr>
+</table>
+<h3>J2. Các độ đo</h3>
+<table>
+<tr><th>Độ đo</th><th>Công thức</th><th>Câu hỏi nó trả lời</th></tr>
+<tr><td><b>Recall</b></td><td>TP / (TP + FN)</td><td>Giữ lại được bao nhiêu % lỗi thật?</td></tr>
+<tr><td><b>FPRR</b> (= specificity)</td><td>TN / (TN + FP)</td><td>Loại được bao nhiêu % cảnh báo sai?</td></tr>
+<tr><td><b>Precision</b></td><td>TP / (TP + FP)</td><td>Trong số cảnh báo còn lại, bao nhiêu % là thật?</td></tr>
+<tr><td><b>F1</b></td><td>2·P·R / (P + R)</td><td>Cân bằng precision và recall</td></tr>
+<tr><td><b>MCC</b></td><td>(TP·TN − FP·FN) / √((TP+FP)(TP+FN)(TN+FP)(TN+FN))</td><td>Tương quan dự đoán–thực tế, từ −1 đến 1; ổn định khi lớp lệch</td></tr>
+<tr><td><b>AUPRC</b></td><td>Diện tích dưới đường precision–recall khi quét mọi ngưỡng</td><td>Chất lượng xếp hạng của điểm s, không phụ thuộc ngưỡng. Mốc ngẫu nhiên = tỷ lệ lớp dương</td></tr>
+</table>
+<p>Cấu hình A giữ hết → Recall = 100%, FPRR = 0%, Precision = tỷ lệ cảnh báo thật. Mục tiêu: <b>tăng FPRR mà recall giảm càng ít càng tốt</b>.</p>
+
+<h3>J3. Thử ngay: kéo ngưỡng τ</h3>
+<div class="card">
+<p class="small">Dữ liệu minh hoạ: 40 cảnh báo thật và 60 cảnh báo sai với điểm s giả lập. Kéo thanh trượt để thấy đánh đổi giữa recall và FPRR.</p>
+<div class="demo">
+<div>
+<label>Ngưỡng τ = <b id="tauv">0.50</b></label>
+<input type="range" id="tau" min="0" max="1" step="0.01" value="0.5">
+<canvas id="hist" width="520" height="170" style="width:100%;height:auto;border:1px solid var(--line);border-radius:8px;margin-top:8px"></canvas>
+<p class="small">Cột xanh lá = điểm s của cảnh báo thật; cột cam = cảnh báo sai; vạch đỏ = τ. Bên phải vạch: giữ; bên trái: lọc.</p>
+</div>
+<div>
+<div class="cm">
+<div class="h"></div><div class="h">Thật</div><div class="h">Sai</div>
+<div class="h">Giữ</div><div class="tp" id="cTP"></div><div class="fp" id="cFP"></div>
+<div class="h">Lọc</div><div class="fn" id="cFN"></div><div class="tn" id="cTN"></div>
+</div>
+<div class="metric-row">
+<div class="metric">Recall<b id="mR"></b></div><div class="metric">FPRR<b id="mF"></b></div><div class="metric">Precision<b id="mP"></b></div>
+</div>
+</div>
+</div>
+</div>
+
+<h3>J4. Ngưỡng τ95 – vì sao chọn trên val?</h3>
+<p>τ = 0,5 là mặc định nhưng không có lý do gì để tin nó tốt nhất. Đề tài báo cáo thêm điểm vận hành ưu tiên an toàn: <b>τ95 = ngưỡng lớn nhất giữ recall ≥ 95% trên tập val</b>, rồi áp nguyên lên test. Nếu chọn τ trên chính tập test thì kết quả bị "nhìn trộm đáp án" và lạc quan quá mức.</p>
+
+<h3>J5. Khoảng tin cậy bootstrap</h3>
+<p>Một con số như "recall 93,4%" trên vài trăm mẫu có thể dao động nếu đổi mẫu. <b>Bootstrap</b>: lấy mẫu lại tập test <i>có hoàn lại</i> 1000 lần, tính metric mỗi lần, lấy phân vị 2,5% và 97,5% → <b>khoảng tin cậy 95%</b>. Khoảng hẹp → kết quả ổn định.</p>
+
+<h3>J6. Kiểm định McNemar – B và D có thật sự khác nhau?</h3>
+<p>B và D được chấm trên <b>cùng</b> cảnh báo, nên so sánh theo cặp. Chỉ những cảnh báo mà hai cấu hình <b>bất đồng</b> mới mang thông tin:</p>
+<table style="max-width:520px">
+<tr><th></th><th>D đúng</th><th>D sai</th></tr>
+<tr><th>B đúng</th><td>a (không dùng)</td><td><b>b</b></td></tr>
+<tr><th>B sai</th><td><b>c</b></td><td>d (không dùng)</td></tr>
+</table>
+<p>Nếu B và D tốt như nhau thì b ≈ c. McNemar kiểm tra b và c có lệch nhau quá mức ngẫu nhiên không (bản "exact" dùng phân phối nhị thức). p &lt; 0,05 → khác biệt có ý nghĩa thống kê. <b>Chỉ khi đó mới viết "cải thiện" trong paper.</b></p>
+<div class="key"><b>Chốt ý:</b> Một kết quả tốt trong paper cần 3 thứ: con số (metric), độ chắc chắn (khoảng tin cậy, nhiều seed) và phép so sánh có kiểm định (McNemar).</div>
+</section>
+
+<!-- ===================================================== K -->
+<section id="leak">
+<h2>K. Rò rỉ dữ liệu, nhiễm dữ liệu và tái lập</h2>
+<table>
+<tr><th>Vấn đề</th><th>Là gì</th><th>Đề tài xử lý</th></tr>
+<tr><td><b>Lộ nhãn qua đặc trưng</b></td><td>Đầu vào chứa dấu hiệu trực tiếp của đáp án (tên <code>bad</code>, comment <code>FLAW</code>)</td><td>Ẩn danh hoá: xoá comment, đổi tên định danh chứa bad/good/cwe/g2b/b2g/omit; kiểm tra tự động</td></tr>
+<tr><td><b>Rò rỉ train–test</b></td><td>Mẫu test gần như trùng mẫu train (các biến thể luồng của cùng một cặp nguồn–đích)</td><td>Chia theo <b>biến thể chức năng</b>: cả nhóm vào cùng một tập</td></tr>
+<tr><td><b>Trùng lặp</b></td><td>Một cảnh báo xuất hiện nhiều lần</td><td>Gộp theo (file, dòng, luật)</td></tr>
+<tr><td><b>Nhiễm dữ liệu tiền huấn luyện</b></td><td>Juliet công khai lâu năm → mô hình có thể đã "thấy" khi tiền huấn luyện</td><td>Không loại bỏ được hoàn toàn; ẩn danh giúp giảm; kiểm tra thêm trên tập mã thật; ghi rõ ở Threats to validity</td></tr>
+<tr><td><b>Chỉnh trên test</b></td><td>Sửa prompt/ngưỡng khi nhìn kết quả test</td><td>Chỉ dùng val để chỉnh; test chạy một lần cuối</td></tr>
+</table>
+<p>Kang et al. (ICSE 2022) cho thấy rò rỉ và trùng lặp từng khiến các bộ lọc cảnh báo sai trông chính xác hơn thực tế. Đây là trích dẫn quan trọng khi bảo vệ cách chia dữ liệu.</p>
+<p><b>Tái lập (reproducibility):</b> cố định seed, ghi phiên bản CodeQL/thư viện, lưu prompt + cấu hình + dự đoán thô cho mỗi lần chạy, một lệnh chạy lại ra đúng kết quả.</p>
+</section>
+
+<!-- ===================================================== L -->
+<section id="together">
+<h2>L. Ghép lại: một cảnh báo đi qua pipeline</h2>
+<ol>
+<li><b>CodeQL</b> báo: luật <code>cpp/command-line-injection</code>, dòng 58, đường đi: <code>getenv</code> (dòng 56) → <code>system</code> (dòng 58).</li>
+<li><b>Script dữ liệu</b> tìm hàm chứa dòng 58, xoá comment, đổi tên hàm <code>CWE78_..._bad</code> → <code>fn_1</code>, thêm <code>/* ALERT */</code> cuối dòng 58, ghi thành 1 dòng JSONL (nhãn 1).</li>
+<li><b>Dựng prompt</b>: CWE + tiêu chí "khi nào là thật" + thông điệp + đường đi + code hàm.</li>
+<li><b>SLM</b> chạy một lượt tiến (forward pass), lấy logit của <code>REAL</code> và <code>FALSE</code> ở vị trí đầu ra đầu tiên, tính s = 0,83.</li>
+<li><b>Quyết định</b>: s = 0,83 ≥ τ = 0,5 → <b>giữ</b> (đúng: TP).</li>
+<li><b>Đánh giá</b>: gom hàng nghìn quyết định như vậy → recall, FPRR, … → so A, B, D.</li>
+</ol>
+<table>
+<tr><th>Câu hỏi nghiên cứu</th><th>So sánh</th><th>Kết quả mong đợi có thể</th></tr>
+<tr><td>RQ1 – zero-shot làm được gì?</td><td>A vs B</td><td>Có thể thiên lệch (luôn nói REAL hoặc luôn FALSE) → τ95 giúp thấy khả năng xếp hạng thật sự qua AUPRC</td></tr>
+<tr><td>RQ2 – QLoRA thêm được gì?</td><td>B vs D</td><td>D tốt hơn rõ, hoặc không khác (cũng là phát hiện hợp lệ nếu thí nghiệm sạch)</td></tr>
+<tr><td>RQ3 – chi phí, mã thật</td><td>B, D trên tập thật</td><td>Độ trễ vài trăm ms/cảnh báo; trên mã thật kém hơn Juliet do ngữ cảnh dài và phụ thuộc liên tệp</td></tr>
+</table>
+<div class="warn"><b>Giới hạn cần nói rõ:</b> recall của pipeline không thể vượt recall của CodeQL (lỗi CodeQL không báo thì tầng 2 không thấy). Và quyết định của SLM không phải là chứng minh: nó là một ước lượng xác suất.</div>
+</section>
+
+<!-- ===================================================== M -->
+<section id="research">
+<h2>M. Viết paper và hướng nghiên cứu tiếp</h2>
+<h3>M1. Bản đồ các nghiên cứu liên quan</h3>
+<table>
+<tr><th>Nhóm</th><th>Công trình</th><th>Ý chính</th></tr>
+<tr><td rowspan="2">Học máy (trước LLM)</td><td>Kharkar et al. ICSE'22</td><td>Transformer lọc cảnh báo sai cho null-deref, rò rỉ tài nguyên</td></tr>
+<tr><td>Kang et al. ICSE'22</td><td>Rò rỉ &amp; trùng lặp làm kết quả ảo; hướng dẫn đánh giá</td></tr>
+<tr><td rowspan="7">LLM + phân tích tĩnh</td><td>LLM4SA (TKDD'24)</td><td>LLM + đoạn mã theo phụ thuộc; Juliet + dự án C/C++ thật</td></tr>
+<tr><td>LLift (OOPSLA'24)</td><td>LLM + phân tích tĩnh cho lỗi dùng biến chưa khởi tạo trong nhân Linux</td></tr>
+<tr><td>LLM4FPM (arXiv'24)</td><td>Ngữ cảnh mức dòng qua đồ thị thuộc tính mã; mô hình mở 32B</td></tr>
+<tr><td>ZeroFalse (arXiv'25)</td><td>Làm giàu cảnh báo CodeQL bằng vết luồng dữ liệu + tri thức CWE</td></tr>
+<tr><td>LLM4PFA (arXiv'25)</td><td>Tác tử LLM suy luận tính khả thi đường đi</td></tr>
+<tr><td>Du et al. (arXiv'26)</td><td>Nghiên cứu thực nghiệm trong công nghiệp</td></tr>
+<tr><td>Klieber et al. (arXiv'26)</td><td>Kỹ thuật giảm lỗi: kiểm tra nhất quán qua nhiều lần chạy</td></tr>
+<tr><td rowspan="2">Mô hình nhỏ / lỗ hổng</td><td>PrimeVul (ICSE'25)</td><td>Dữ liệu sát thực tế làm F1 giảm mạnh → phát hiện cấp hàm còn khó</td></tr>
+<tr><td>R2Vul, GRPO (arXiv'25)</td><td>Dạy mô hình nhỏ suy luận về lỗ hổng bằng học tăng cường</td></tr>
+</table>
+<p><b>Vị trí của đề tài:</b> một SLM chạy cục bộ, cùng định dạng đầu vào, đo riêng tác động của QLoRA – điều các bài trên (dùng mô hình lớn) chưa tập trung.</p>
+<h3>M2. Cấu trúc paper và giọng văn</h3>
+<ul>
+<li>Introduction (vấn đề → khoảng trống → cách làm → RQ → đóng góp) · Background · Related Work · Approach · Setup · Results (mỗi RQ một mục) · Discussion (phân tích lỗi, Threats to validity) · Conclusion.</li>
+<li>Giọng văn khách quan: nêu số và khoảng tin cậy; tránh "vượt trội", "hoàn toàn", "tuyệt đối"; nói "cải thiện" chỉ khi kiểm định cho thấy khác biệt có ý nghĩa.</li>
+</ul>
+<h3>M3. Hướng nghiên cứu tiếp (để nâng lên paper hội nghị/tạp chí)</h3>
+<ol>
+<li><b>Few-shot truy xuất</b>: tìm cảnh báo đã gán nhãn giống nhất để làm ví dụ.</li>
+<li><b>Ngữ cảnh liên hàm/liên tệp</b>: cho SLM thêm hàm gọi/hàm được gọi dọc theo đường đi.</li>
+<li><b>Đảm bảo recall có căn cứ thống kê</b>: conformal prediction / hiệu chỉnh xác suất để chỉ lọc khi chứng minh được recall ≥ 1−α.</li>
+<li><b>Bộ dữ liệu cảnh báo trên mã thật</b>: gán nhãn dựa vào commit vá CVE.</li>
+<li><b>So sánh SFT với RL (GRPO) / chưng cất</b>, nhiều kích thước mô hình (0,5B–7B).</li>
+</ol>
+</section>
+
+<!-- ===================================================== ORAL -->
+<section id="oral">
+<h2>Câu hỏi vấn đáp thường gặp (có gợi ý trả lời)</h2>
+<p class="small">Tự trả lời thành tiếng trước, rồi mới mở gợi ý.</p>
+<details><summary>1. Đề tài giải quyết vấn đề gì, trong một câu?</summary>Giảm số cảnh báo sai mà người phân tích phải xem từ công cụ phân tích tĩnh CodeQL, bằng một mô hình ngôn ngữ nhỏ chạy cục bộ, đồng thời giữ lại gần như toàn bộ cảnh báo thật.</details>
+<details><summary>2. Vì sao không dùng ChatGPT/Claude qua API cho mạnh?</summary>(1) Mã nguồn nhạy cảm thường không được gửi ra ngoài; (2) chi phí theo lượt gọi khi có hàng nghìn cảnh báo; (3) mô hình lớn chạy cục bộ cần nhiều GPU. Câu hỏi nghiên cứu chính là mô hình <i>nhỏ, cục bộ</i> làm được tới đâu.</details>
+<details><summary>3. Vì sao chọn CodeQL thay vì Semgrep?</summary>CodeQL có phân tích luồng dữ liệu toàn cục và trả về đường đi source→sink trong SARIF, cung cấp ngữ cảnh cho SLM. Semgrep bản cộng đồng với C/C++ chỉ phân tích trong một hàm.</details>
+<details><summary>4. Nhãn lấy từ đâu? Có tin được không?</summary>Từ cấu trúc Juliet: cảnh báo trong hàm bad là thật, trong hàm good là sai; cảnh báo ở hàm phụ hoặc khác nhóm CWE bị loại. Đây là heuristic nên có sai số; nhóm kiểm tra tay khoảng 150 mẫu và báo tỷ lệ khớp.</details>
+<details><summary>5. Làm sao biết mô hình không "ăn gian" nhờ tên hàm?</summary>Xoá toàn bộ comment, đổi tên mọi định danh chứa bad/good/cwe/g2b/b2g/omit, có bước kiểm tra tự động; chia tập theo biến thể chức năng để test không trùng train. Vẫn còn rủi ro nhiễm dữ liệu tiền huấn luyện, được nêu trong Threats to validity.</details>
+<details><summary>6. LoRA là gì? Giải thích bằng công thức.</summary>W = W₀ + (α/r)·B·A, W₀ đóng băng, chỉ học B (d×r) và A (r×k) với r nhỏ. B khởi tạo bằng 0 nên ban đầu mô hình không đổi. Số tham số học giảm mạnh, có thể gộp vào W₀ nên không chậm khi suy luận.</details>
+<details><summary>7. QLoRA khác LoRA chỗ nào?</summary>Mô hình gốc được lượng tử hoá 4-bit NF4 và đóng băng; thêm double quantization và paged optimizers. Adapter LoRA vẫn học ở độ chính xác cao. Giúp tiết kiệm bộ nhớ đáng kể.</details>
+<details><summary>8. r và α ảnh hưởng thế nào? Chọn ra sao?</summary>r là "dung lượng" bản vá; α/r là hệ số khuếch đại cập nhật. r lớn học được nhiều hơn nhưng dễ quá khớp. Bắt đầu r=16, α=32, thử r=8/32 trên tập val, giữ cấu hình có FPRR@τ95 tốt nhất.</details>
+<details><summary>9. Vì sao không cho mô hình viết lời giải thích rồi parse?</summary>Đọc xác suất token REAL/FALSE cho điểm liên tục s → chọn được ngưỡng, vẽ đường PR, tính AUPRC, và không bị lỗi parse. Lời giải thích chỉ sinh thêm trong demo.</details>
+<details><summary>10. Metric nào quan trọng nhất? Vì sao không chỉ dùng accuracy?</summary>Recall (không được lọc nhầm lỗi thật) và FPRR (mục tiêu giảm cảnh báo sai). Accuracy dễ gây hiểu nhầm khi hai lớp lệch: đoán toàn "sai" vẫn có accuracy cao nhưng bỏ sót hết lỗi thật.</details>
+<details><summary>11. τ95 là gì, sao không chọn trên test?</summary>Ngưỡng lớn nhất giữ recall ≥95% trên val, áp nguyên sang test. Chọn trên test là dùng đáp án để tinh chỉnh → kết quả lạc quan, không trung thực.</details>
+<details><summary>12. Làm sao chứng minh D tốt hơn B không phải do may?</summary>Chạy D với 3 seed, báo trung bình; khoảng tin cậy bootstrap; kiểm định McNemar trên các cảnh báo hai cấu hình bất đồng. Chỉ kết luận "tốt hơn" khi p &lt; 0,05.</details>
+<details><summary>13. Nếu D không hơn B thì đề tài có thất bại không?</summary>Không. Kết luận "với mô hình 1,5B và dữ liệu Juliet, QLoRA không cải thiện có ý nghĩa" vẫn là phát hiện, miễn thí nghiệm sạch; phần phân tích lỗi sẽ giải thích nguyên nhân.</details>
+<details><summary>14. Hạn chế lớn nhất của đề tài?</summary>Dữ liệu tổng hợp (Juliet nhỏ, đơn giản), chỉ 3 CWE, ngữ cảnh cấp hàm (bỏ qua phụ thuộc liên tệp), một mô hình, nguy cơ nhiễm dữ liệu; và recall bị giới hạn bởi CodeQL.</details>
+<details><summary>15. GQA và RoPE là gì, liên quan gì tới đề tài?</summary>GQA: nhiều đầu Query dùng chung K/V (Qwen 1.5B: 12 Q, 2 KV) → giảm bộ nhớ khi suy luận. RoPE: mã hoá vị trí bằng phép xoay Q/K → mô hình biết khoảng cách token. Liên quan: giải thích vì sao mô hình xử lý được prompt dài vài nghìn token trên GPU nhỏ.</details>
+<details><summary>16. Sao chia theo biến thể chức năng, không chia ngẫu nhiên?</summary>Các biến thể luồng của cùng một cặp nguồn–đích gần như giống nhau; chia ngẫu nhiên thì test chứa "anh em sinh đôi" của mẫu train → điểm ảo. Chia theo nhóm buộc mô hình gặp tổ hợp nguồn–đích mới ở test.</details>
+</section>
+
+<!-- ===================================================== QUIZ -->
+<section id="quiz">
+<h2>Trắc nghiệm tự kiểm tra</h2>
+<div class="qz-bar" id="qzfilter"></div>
+<div class="qz-bar"><span class="score" id="qzscore">0 / 0</span><button class="btn" id="qzreset">Làm lại</button><button class="btn" id="qzshuffle">Xáo câu hỏi</button></div>
+<div id="qz"></div>
+</section>
+
+<!-- ===================================================== GLOSSARY -->
+<section id="glossary">
+<h2>Thuật ngữ</h2>
+<table>
+<tr><th>Thuật ngữ</th><th>Nghĩa ngắn</th></tr>
+<tr><td>SAST</td><td>Kiểm thử bảo mật tĩnh – phân tích mã không chạy chương trình</td></tr>
+<tr><td>False positive / Cảnh báo sai</td><td>Công cụ báo lỗi nhưng thực ra không có</td></tr>
+<tr><td>Sound / Complete</td><td>Không bỏ sót lỗi / Không báo sai</td></tr>
+<tr><td>Source / Sink / Sanitizer</td><td>Nơi dữ liệu không tin cậy vào / nơi gây hại / bước làm sạch</td></tr>
+<tr><td>Taint tracking</td><td>Theo dõi dữ liệu bẩn qua cả các bước biến đổi giá trị</td></tr>
+<tr><td>SARIF</td><td>Định dạng JSON chuẩn cho kết quả phân tích tĩnh</td></tr>
+<tr><td>CWE / CVE</td><td>Loại điểm yếu / Một lỗ hổng cụ thể</td></tr>
+<tr><td>Token, Tokenizer, BPE</td><td>Mảnh văn bản / bộ cắt / thuật toán ghép cặp byte</td></tr>
+<tr><td>Embedding</td><td>Vector biểu diễn token</td></tr>
+<tr><td>Attention, Q/K/V</td><td>Cơ chế cho token "nhìn" token khác; truy vấn/khoá/giá trị</td></tr>
+<tr><td>GQA, RoPE</td><td>Chia sẻ K/V giữa các đầu Q; mã hoá vị trí bằng phép xoay</td></tr>
+<tr><td>SwiGLU, RMSNorm</td><td>Hàm kích hoạt có cổng trong FFN; chuẩn hoá theo RMS</td></tr>
+<tr><td>Logit, Softmax</td><td>Điểm thô cho mỗi token; hàm biến điểm thành xác suất</td></tr>
+<tr><td>Base / Instruct</td><td>Mô hình chỉ tiền huấn luyện / đã dạy làm theo chỉ dẫn</td></tr>
+<tr><td>Zero-shot / Few-shot</td><td>Không ví dụ / vài ví dụ trong prompt</td></tr>
+<tr><td>SFT, PEFT</td><td>Tinh chỉnh có giám sát; tinh chỉnh ít tham số</td></tr>
+<tr><td>LoRA, QLoRA, NF4</td><td>Bản vá hạng thấp; LoRA + mô hình gốc 4-bit; kiểu số 4-bit cho phân phối chuẩn</td></tr>
+<tr><td>Learning rate, Epoch, Batch</td><td>Bước cập nhật; số lần duyệt dữ liệu; số mẫu mỗi lần cập nhật</td></tr>
+<tr><td>Overfitting</td><td>Học thuộc train, kém trên dữ liệu mới</td></tr>
+<tr><td>Recall, Precision, FPRR, MCC, AUPRC</td><td>Xem mục J</td></tr>
+<tr><td>Bootstrap, McNemar</td><td>Ước lượng khoảng tin cậy bằng lấy mẫu lại; kiểm định so sánh cặp</td></tr>
+<tr><td>Data leakage / contamination</td><td>Rò rỉ train–test / mô hình đã thấy dữ liệu khi tiền huấn luyện</td></tr>
+</table>
+</section>
+
+<!-- ===================================================== REFS -->
+<section id="refs">
+<h2>Nguồn tham khảo đã đối chiếu</h2>
+<ul>
+<li>Qwen2.5-Coder-1.5B-Instruct – model card: <a href="https://huggingface.co/Qwen/Qwen2.5-Coder-1.5B-Instruct">huggingface.co/Qwen/Qwen2.5-Coder-1.5B-Instruct</a>; Hui et al., <i>Qwen2.5-Coder Technical Report</i>, arXiv 2409.12186</li>
+<li>Hu et al., <i>LoRA: Low-Rank Adaptation of Large Language Models</i>, ICLR 2022 – <a href="https://arxiv.org/abs/2106.09685">arXiv 2106.09685</a></li>
+<li>Dettmers et al., <i>QLoRA: Efficient Finetuning of Quantized LLMs</i>, NeurIPS 2023 – <a href="https://arxiv.org/abs/2305.14314">arXiv 2305.14314</a></li>
+<li>Vaswani et al., <i>Attention Is All You Need</i>, NeurIPS 2017 – <a href="https://arxiv.org/abs/1706.03762">arXiv 1706.03762</a></li>
+<li>CodeQL – About data flow analysis: <a href="https://codeql.github.com/docs/writing-codeql-queries/about-data-flow-analysis/">codeql.github.com/docs</a>; CodeQL build-free C/C++: <a href="https://github.blog/changelog/2025-06-03-codeql-can-be-enabled-at-scale-on-c-c-repositories-in-public-preview-using-build-free-scanning/">GitHub Changelog 06/2025</a></li>
+<li>Avgustinov et al., <i>QL: Object-oriented Queries on Relational Data</i>, ECOOP 2016</li>
+<li>OASIS, <i>SARIF v2.1.0</i>, 2020</li>
+<li>Black, <i>Juliet 1.3 Test Suite: Changes From 1.2</i>, NIST TN 1995 – <a href="https://doi.org/10.6028/NIST.TN.1995">doi:10.6028/NIST.TN.1995</a>; NIST SARD: <a href="https://samate.nist.gov/SARD/test-suites/112">test suite 112</a></li>
+<li>MITRE CWE: <a href="https://cwe.mitre.org/data/definitions/78.html">CWE-78</a>, <a href="https://cwe.mitre.org/data/definitions/134.html">CWE-134</a>, <a href="https://cwe.mitre.org/data/definitions/121.html">CWE-121</a></li>
+<li>Kang, Aw, Lo, <i>Detecting False Alarms from Automatic Static Analysis Tools: How Far are We?</i>, ICSE 2022</li>
+<li>Các bài liên quan ở mục M: xem <code>paper/refs.bib</code> trong gói đề tài.</li>
+</ul>
+<p class="small">Các giá trị siêu tham số khởi điểm (lr 2e-4, warmup, batch…) là thông lệ thực hành, không phải kết luận của một bài báo cụ thể; cần kiểm chứng trên tập validation của nhóm.</p>
+</section>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/markmap-autoloader"></script>
+<script>
+// ---------- thanh tiến độ đọc + đánh dấu mục ----------
+const prog=document.getElementById('prog');
+const links=[...document.querySelectorAll('nav.side a')];
+const secs=links.map(a=>document.querySelector(a.getAttribute('href')));
+addEventListener('scroll',()=>{
+  const h=document.documentElement; prog.style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight)*100)+'%';
+  let cur=0; secs.forEach((s,i)=>{if(s && s.getBoundingClientRect().top<120) cur=i});
+  links.forEach((a,i)=>a.classList.toggle('active',i===cur));
+});
+
+// ---------- demo ngưỡng ----------
+(function(){
+  let seed=7; const rnd=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646};
+  const beta=(a,b)=>{ // xấp xỉ: trung bình nhiều uniform lệch
+    let s=0; for(let i=0;i<4;i++) s+=rnd(); s/=4; return Math.min(0.99,Math.max(0.01, a>b? 0.35+0.65*s : 0.65*s)); };
+  const real=[...Array(40)].map(()=>beta(3,1)); const fals=[...Array(60)].map(()=>beta(1,3));
+  for(let i=0;i<6;i++){fals[i]=0.55+0.4*rnd(); real[i]=0.1+0.35*rnd();} // vài ca khó
+  const cv=document.getElementById('hist'), ctx=cv.getContext('2d');
+  const tau=document.getElementById('tau'), tv=document.getElementById('tauv');
+  const col=getComputedStyle(document.documentElement);
+  function draw(t){
+    const W=cv.width,H=cv.height,bins=20,bw=W/bins; ctx.clearRect(0,0,W,H);
+    const hr=Array(bins).fill(0),hf=Array(bins).fill(0);
+    real.forEach(s=>hr[Math.min(bins-1,Math.floor(s*bins))]++); fals.forEach(s=>hf[Math.min(bins-1,Math.floor(s*bins))]++);
+    const mx=Math.max(...hr,...hf);
+    for(let i=0;i<bins;i++){
+      ctx.fillStyle=col.getPropertyValue('--good'); ctx.globalAlpha=.75;
+      const h1=hr[i]/mx*(H-20); ctx.fillRect(i*bw+2,H-h1,bw/2-2,h1);
+      ctx.fillStyle=col.getPropertyValue('--accent-2');
+      const h2=hf[i]/mx*(H-20); ctx.fillRect(i*bw+bw/2,H-h2,bw/2-2,h2);
+    }
+    ctx.globalAlpha=1; ctx.strokeStyle=col.getPropertyValue('--bad'); ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(t*W,0); ctx.lineTo(t*W,H); ctx.stroke();
+  }
+  function upd(){
+    const t=+tau.value; tv.textContent=t.toFixed(2);
+    const TP=real.filter(s=>s>=t).length, FN=40-TP, FP=fals.filter(s=>s>=t).length, TN=60-FP;
+    cTP.textContent='TP '+TP; cFN.textContent='FN '+FN; cFP.textContent='FP '+FP; cTN.textContent='TN '+TN;
+    mR.textContent=(TP/40*100).toFixed(0)+'%'; mF.textContent=(TN/60*100).toFixed(0)+'%';
+    mP.textContent=(TP+FP? TP/(TP+FP)*100:0).toFixed(0)+'%'; draw(t);
+  }
+  tau.addEventListener('input',upd); upd();
+})();
+
+// ---------- trắc nghiệm ----------
+const QZ=[
+ // [nhóm, câu hỏi, [đáp án], index đúng, giải thích]
+ ["Bảo mật & CodeQL","Phân tích tĩnh (SAST) khác phân tích động ở điểm nào?",["Phân tích tĩnh chạy chương trình với nhiều đầu vào","Phân tích tĩnh kiểm tra mã mà không chạy chương trình","Phân tích tĩnh chỉ dùng cho mã nhị phân","Phân tích tĩnh không thể tìm lỗi bảo mật"],1,"SAST đọc và suy luận trên mã nguồn, không thực thi. Phân tích động (DAST, fuzzing) mới chạy chương trình."],
+ ["Bảo mật & CodeQL","Vì sao công cụ phân tích tĩnh thường sinh cảnh báo sai?",["Do lỗi lập trình của công cụ","Do công cụ xấp xỉ dư hành vi chương trình để hạn chế bỏ sót lỗi","Do mã C/C++ không có kiểu dữ liệu","Do thiếu GPU"],1,"Bài toán chính xác nói chung không quyết định được, nên công cụ xấp xỉ; xấp xỉ dư giảm bỏ sót nhưng tăng báo sai."],
+ ["Bảo mật & CodeQL","Một công cụ 'sound' có nghĩa là gì?",["Không bao giờ báo sai","Báo được mọi lỗi thật (không bỏ sót)","Chạy nhanh","Có giao diện đẹp"],1,"Sound = không bỏ sót lỗi thật. Không báo sai là 'complete' (theo nghĩa thường dùng trong phân tích chương trình)."],
+ ["Bảo mật & CodeQL","Với C/C++, CodeQL thường tạo database bằng cách nào?",["Đọc file PDF tài liệu","Theo dõi quá trình biên dịch (cần lệnh build)","Chạy chương trình và ghi log","Tải từ GitHub"],1,"Extractor C/C++ chặn các lệnh gọi trình biên dịch. Chế độ build-mode none có từ CLI 2.21.4 nhưng có thể kém chính xác hơn."],
+ ["Bảo mật & CodeQL","Taint tracking khác data flow thường ở đâu?",["Taint tracking chỉ chạy trong một hàm","Taint tracking theo cả các bước giá trị bị biến đổi (vd y = x + 1)","Taint tracking không cần source","Không có khác biệt"],1,"Data flow thường chỉ theo giá trị được giữ nguyên; taint tracking mở rộng cho các bước 'nhiễm' như phép cộng, nối chuỗi."],
+ ["Bảo mật & CodeQL","Truy vấn @kind path-problem báo thêm thông tin gì?",["Mức độ nghiêm trọng","Đường đi dữ liệu từ source tới sink","Tên tác giả code","Số dòng code"],1,"path-problem trả về codeFlows trong SARIF – các bước từ nguồn tới điểm nguy hiểm."],
+ ["Bảo mật & CodeQL","Trong `char *d = getenv(\"X\"); ... system(d);`, đâu là sink?",["getenv","char *d","system","\"X\""],2,"system() là nơi dữ liệu gây hại khi tới (thực thi lệnh). getenv là source."],
+ ["Bảo mật & CodeQL","Vì sao đề tài chuyển từ Semgrep sang CodeQL?",["CodeQL miễn phí còn Semgrep thì không","CodeQL có phân tích luồng dữ liệu xuyên hàm và trả về đường đi source→sink","Semgrep không chạy trên Linux","CodeQL nhanh hơn"],1,"Bản cộng đồng của Semgrep với C/C++ chỉ phân tích trong một hàm; đường đi của CodeQL là ngữ cảnh quý cho SLM."],
+ ["Dữ liệu","Trong Juliet, hàm goodG2B nghĩa là gì?",["Nguồn nguy hiểm, đích đã kiểm tra","Nguồn an toàn đi tới đích giữ nguyên (good source to bad sink)","Hàm có lỗi","Hàm main"],1,"G2B = Good source to Bad sink. B2G = Bad source to Good sink."],
+ ["Dữ liệu","Cảnh báo nằm trong hàm `..._bad` (đúng nhóm CWE) được gán nhãn gì?",["0 – sai","1 – thật","Bị loại","Ngẫu nhiên"],1,"Hàm bad chứa lỗi thật; good* là bản đã sửa → nhãn 0."],
+ ["Dữ liệu","Vì sao phải ẩn danh hoá code Juliet trước khi đưa vào mô hình?",["Để code ngắn hơn","Vì tên hàm (bad/good) và comment (FLAW/FIX) làm lộ đáp án","Vì mô hình không đọc được comment","Để tuân thủ bản quyền"],1,"Nếu không ẩn danh, mô hình có thể đoán đúng chỉ nhờ đọc tên → điểm cao giả."],
+ ["Dữ liệu","Đề tài chia train/val/test theo đơn vị nào?",["Ngẫu nhiên từng cảnh báo","Theo biến thể chức năng (cặp nguồn–đích)","Theo độ dài code","Theo thứ tự file"],1,"Các biến thể luồng của cùng cặp nguồn–đích rất giống nhau; giữ chúng cùng một tập để tránh rò rỉ."],
+ ["Dữ liệu","CWE-134 (chuỗi định dạng) được sửa đúng bằng cách nào?",["printf(data)","printf(\"%s\", data)","puts(data, \"%s\")","Xoá printf"],1,"Dữ liệu ngoài không được làm tham số định dạng; dùng \"%s\" để nó chỉ là dữ liệu."],
+ ["Mô hình","Mô hình ngôn ngữ dạng sinh văn bản được huấn luyện để làm gì?",["Phân loại ảnh","Đoán token tiếp theo","Nén file","Dịch mã máy"],1,"Mọi khả năng (viết code, trả lời) đều từ việc lặp lại dự đoán token kế tiếp."],
+ ["Mô hình","Qwen2.5-Coder-1.5B có bao nhiêu lớp Transformer (theo model card)?",["12","24","28","32"],2,"28 lớp; 12 đầu Q, 2 đầu KV; ngữ cảnh 32.768 token."],
+ ["Mô hình","GQA (Grouped-Query Attention) giúp gì?",["Tăng số tham số","Nhiều đầu Query dùng chung K/V → giảm bộ nhớ khi suy luận","Thay thế softmax","Mã hoá vị trí"],1,"Qwen 1.5B: 12 đầu Q chia sẻ 2 đầu KV, giảm kích thước KV cache."],
+ ["Mô hình","RoPE dùng để làm gì?",["Chuẩn hoá vector","Mã hoá vị trí token bằng phép xoay Q và K","Giảm số lớp","Chống quá khớp"],1,"Rotary Position Embedding giúp attention nhận biết vị trí/khoảng cách."],
+ ["Mô hình","Trong công thức attention softmax(QKᵀ/√d)·V, vì sao chia √d?",["Để nhanh hơn","Để giá trị tích vô hướng không quá lớn làm softmax bão hoà","Để đổi kiểu dữ liệu","Không có lý do"],1,"Tích vô hướng tăng theo số chiều; chia √d giữ gradient ổn định."],
+ ["Mô hình","Đề tài tính điểm s như thế nào?",["Đếm số từ REAL trong câu trả lời","Softmax trên 2 logit của token REAL và FALSE ở vị trí đầu ra đầu tiên","Hỏi mô hình cho điểm từ 1–10","Dùng độ dài câu trả lời"],1,"s = P(REAL)/(P(REAL)+P(FALSE)), cho điểm liên tục để chọn ngưỡng và tính AUPRC."],
+ ["Mô hình","Temperature thấp khi sinh văn bản dẫn tới?",["Câu trả lời ngẫu nhiên hơn","Câu trả lời chắc chắn, ít đa dạng hơn","Mô hình chạy chậm hơn","Ngữ cảnh dài hơn"],1,"Chia logits cho T nhỏ làm phân phối nhọn hơn; T→0 tương đương greedy."],
+ ["Mô hình","Bản 'Instruct' khác bản 'Base' ở đâu?",["Instruct ít tham số hơn","Instruct đã được hậu huấn luyện để làm theo chỉ dẫn","Base chỉ dùng cho ảnh","Không khác"],1,"Base chỉ tiền huấn luyện; Instruct qua SFT/căn chỉnh để trả lời theo yêu cầu, cần chat template."],
+ ["Fine-tune","Cấu hình B của đề tài là gì?",["Fine-tune toàn bộ","Zero-shot: dùng mô hình nguyên bản với prompt","Few-shot truy xuất","Chỉ CodeQL"],1,"A = chỉ CodeQL; B = zero-shot; D = QLoRA."],
+ ["Fine-tune","Trong LoRA, W = W₀ + (α/r)·B·A. Thành phần nào được huấn luyện?",["W₀","Chỉ B và A","Cả W₀, A, B","Chỉ α"],1,"W₀ đóng băng; chỉ học hai ma trận hạng thấp."],
+ ["Fine-tune","Vì sao B được khởi tạo bằng 0 trong LoRA?",["Để tiết kiệm bộ nhớ","Để ΔW = 0 lúc đầu, mô hình bắt đầu y hệt bản gốc","Vì A đã bằng 0","Không có lý do"],1,"Bắt đầu từ mô hình gốc rồi học dần phần thay đổi."],
+ ["Fine-tune","Ma trận 1536×1536 với LoRA r=16 cần học bao nhiêu tham số?",["2.359.296","49.152","24.576","16"],1,"1536×16 + 16×1536 = 49.152 (≈2,1% so với ma trận đầy đủ)."],
+ ["Fine-tune","Ba kỹ thuật bộ nhớ của QLoRA là?",["Dropout, BatchNorm, Adam","NF4, double quantization, paged optimizers","Pruning, distillation, RAG","GQA, RoPE, SwiGLU"],1,"Theo bài QLoRA (Dettmers et al., 2023)."],
+ ["Fine-tune","Đề tài tính loss trên phần nào khi SFT?",["Toàn bộ prompt và câu trả lời","Chỉ token trả lời REAL/FALSE","Chỉ prompt","Không tính loss"],1,"Không muốn mô hình học thuộc prompt; chỉ học đưa ra đáp án đúng."],
+ ["Fine-tune","Loss train giảm nhưng loss val tăng là dấu hiệu gì?",["Học chưa đủ","Quá khớp (overfitting)","Learning rate quá nhỏ","Dữ liệu chuẩn"],1,"Giảm epoch, tăng dropout, giảm r hoặc dừng sớm."],
+ ["Fine-tune","Loss dao động mạnh hoặc tăng vọt ngay đầu huấn luyện, nên thử?",["Tăng learning rate","Giảm learning rate / thêm warmup","Tăng epoch","Bỏ val"],1,"Bước cập nhật quá lớn gây mất ổn định."],
+ ["Fine-tune","Chỉnh siêu tham số dựa trên tập nào?",["Test","Validation","Train","Bất kỳ"],1,"Test chỉ dùng một lần cuối để báo cáo."],
+ ["Fine-tune","Vì sao B và D nên suy luận cùng độ chính xác số (vd cùng fp16)?",["Để chạy nhanh hơn","Để khác biệt giữa B và D chỉ do tinh chỉnh, không do lượng tử hoá","Vì T4 bắt buộc","Không quan trọng"],1,"Giữ mọi thứ khác cố định để cô lập tác động của QLoRA."],
+ ["Đánh giá","FN trong đề tài có nghĩa là?",["Cảnh báo sai bị giữ","Cảnh báo thật bị lọc nhầm","Cảnh báo sai bị lọc","Cảnh báo thật được giữ"],1,"Lớp dương = thật; FN = thật nhưng bị lọc → nguy hiểm nhất."],
+ ["Đánh giá","FPRR = TN/(TN+FP) đo điều gì?",["Tỷ lệ lỗi thật được giữ","Tỷ lệ cảnh báo sai bị loại","Độ chính xác tổng","Thời gian chạy"],1,"Đây là mục tiêu chính của đề tài (tương đương specificity)."],
+ ["Đánh giá","Cho TP=3, FN=1, FP=2, TN=4. Recall và FPRR là?",["0,75 và 0,67","0,60 và 0,75","0,67 và 0,60","0,75 và 0,33"],0,"Recall = 3/4 = 0,75; FPRR = 4/6 ≈ 0,67."],
+ ["Đánh giá","Cấu hình A (chỉ CodeQL) có recall và FPRR là?",["0% và 100%","100% và 0%","50% và 50%","Tuỳ dữ liệu"],1,"Giữ mọi cảnh báo nên không lọc nhầm lỗi thật nào và cũng không loại được cảnh báo sai nào."],
+ ["Đánh giá","Vì sao không chỉ báo accuracy?",["Accuracy khó tính","Khi lớp lệch, đoán toàn một lớp vẫn có accuracy cao","Accuracy luôn bằng recall","Hội nghị cấm"],1,"MCC, AUPRC, recall/FPRR phản ánh đúng hơn khi dữ liệu mất cân bằng."],
+ ["Đánh giá","τ95 được chọn như thế nào?",["Ngưỡng lớn nhất giữ recall ≥95% trên tập test","Ngưỡng lớn nhất giữ recall ≥95% trên tập val, rồi áp lên test","Luôn bằng 0,95","Trung bình điểm s"],1,"Chọn trên val để tránh nhìn đáp án test."],
+ ["Đánh giá","Kiểm định McNemar dựa vào những cảnh báo nào?",["Tất cả cảnh báo","Những cảnh báo mà B và D cho kết quả đúng/sai khác nhau","Chỉ cảnh báo thật","Chỉ cảnh báo sai"],1,"Chỉ các cặp bất đồng (b, c) mang thông tin về khác biệt."],
+ ["Đánh giá","Khoảng tin cậy bootstrap được tạo bằng cách?",["Chạy lại mô hình 1000 lần","Lấy mẫu lại tập test có hoàn lại nhiều lần và tính metric mỗi lần","Chia test làm đôi","Tăng số epoch"],1,"Phân vị 2,5% và 97,5% của các giá trị metric cho khoảng tin cậy 95%."],
+ ["Đánh giá","Rủi ro 'nhiễm dữ liệu' (contamination) trong đề tài là gì?",["Dữ liệu có virus","Mô hình có thể đã thấy code Juliet khi tiền huấn luyện","Train và val trùng tên file","GPU bị lỗi"],1,"Juliet công khai lâu năm; ẩn danh giảm rủi ro nhưng không loại bỏ, cần nêu ở Threats to validity."],
+ ["Đánh giá","Recall của toàn pipeline có thể vượt recall của CodeQL không?",["Có, nhờ SLM","Không, tầng 2 chỉ lọc những gì CodeQL đã báo","Có nếu dùng QLoRA","Tuỳ ngưỡng"],1,"Lỗi CodeQL không báo thì tầng 2 không bao giờ thấy."]
+];
+const groups=["Tất cả",...new Set(QZ.map(q=>q[0]))];
+let order=QZ.map((_,i)=>i), filt="Tất cả", answered={};
+const box=document.getElementById('qz'), fbar=document.getElementById('qzfilter'), sc=document.getElementById('qzscore');
+groups.forEach(g=>{const b=document.createElement('button');b.textContent=g;b.onclick=()=>{filt=g;render()};fbar.appendChild(b)});
+function render(){
+  [...fbar.children].forEach(b=>b.classList.toggle('on',b.textContent===filt));
+  box.innerHTML=''; let n=0;
+  order.forEach(i=>{const q=QZ[i]; if(filt!=="Tất cả"&&q[0]!==filt) return; n++;
+    const d=document.createElement('div'); d.className='q'+(answered[i]!==undefined?' done':'');
+    d.innerHTML=`<div class="qt">${n}. ${q[1]} <span class="tag">${q[0]}</span></div>`;
+    q[2].forEach((opt,j)=>{const l=document.createElement('label'); l.textContent=String.fromCharCode(65+j)+'. '+opt;
+      if(answered[i]!==undefined){ if(j===q[3]) l.classList.add('right'); else if(j===answered[i]) l.classList.add('wrong'); }
+      l.onclick=()=>{ if(answered[i]!==undefined) return; answered[i]=j; render(); };
+      d.appendChild(l)});
+    const ex=document.createElement('div'); ex.className='ex';
+    ex.innerHTML=(answered[i]===q[3]?'✅ <b>Đúng.</b> ':'❌ <b>Chưa đúng.</b> Đáp án: '+String.fromCharCode(65+q[3])+'. ')+q[4];
+    d.appendChild(ex); box.appendChild(d)});
+  const ids=order.filter(i=>filt==="Tất cả"||QZ[i][0]===filt);
+  const done=ids.filter(i=>answered[i]!==undefined), ok=done.filter(i=>answered[i]===QZ[i][3]);
+  sc.textContent=`Đúng ${ok.length} / ${done.length} đã làm (tổng ${ids.length} câu)`;
+}
+document.getElementById('qzreset').onclick=()=>{answered={};render()};
+document.getElementById('qzshuffle').onclick=()=>{order.sort(()=>Math.random()-.5);answered={};render()};
+render();
+</script>
+</body>
+</html>

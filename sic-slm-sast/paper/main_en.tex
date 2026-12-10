@@ -1,0 +1,205 @@
+% =====================================================================
+% main_en.tex -- English version (master copy).
+% Compile with XeLaTeX. See README.md.
+% Red [TODO: ...] notes disappear when \draftfalse is set in common/macros.tex.
+% =====================================================================
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\newcommand{\EnVi}[2]{#1}          % English text
+\input{common/preamble.tex}
+\input{common/macros.tex}
+
+\begin{document}
+
+\title{Combining Static Analysis with Small Language Models for C/C++ Vulnerability Detection: Local Verification of CodeQL Alerts\TODO{final title after results}}
+
+\author{
+\IEEEauthorblockN{Duong Ngoc Hieu, \TODO{Member 2}, \TODO{Member 3}}
+\IEEEauthorblockA{Academy of Cryptography Techniques (KMA), Hanoi, Vietnam\\
+\TODO{emails}}
+}
+
+\maketitle
+
+% ---------------------------------------------------------------------
+\begin{abstract}
+Static application security testing (SAST) tools report many alerts that do not correspond to exploitable defects, and reviewing these alerts manually takes analyst time. Recent work uses large language models (LLMs) to classify alerts as true or false positives, but most pipelines rely on large models served through cloud APIs, which may not be acceptable when source code cannot leave an organization. This paper studies whether a small language model (SLM) with 1.5 billion parameters, running on a single GPU, can verify CodeQL alerts for C/C++ code. We build a two-stage pipeline in which CodeQL reports alerts together with their data-flow paths, and the SLM classifies each alert. We compare three configurations on alerts derived from the Juliet C/C++ 1.3 test suite for CWE-78, CWE-134 and CWE-121: CodeQL alone, CodeQL with a zero-shot SLM, and CodeQL with an SLM fine-tuned using QLoRA. \TODO{One or two sentences with the main numbers, e.g.: ``On the held-out split, the fine-tuned configuration removes \ResDFPRR\% of false alerts while retaining \ResDRecall\% of true alerts, compared with \ResBFPRR\% and \ResBRecall\% for the zero-shot configuration.''} We further evaluate all configurations, without retuning, on manually verified alerts from real-world projects in the Big-Vul dataset, and discuss the limits of function-level context and synthetic benchmarks.
+\end{abstract}
+
+\begin{IEEEkeywords}
+static analysis, false positives, CodeQL, small language models, QLoRA, vulnerability detection
+\end{IEEEkeywords}
+
+% =====================================================================
+\section{Introduction}
+\label{sec:intro}
+
+Static analysis tools inspect source code without executing it and are widely used to find security weaknesses early in development. To avoid missing defects, these tools over-approximate program behavior, which produces alerts that cannot occur in practice. Developer studies report that a high false-positive rate is a main reason why static analysis tools are not used consistently~\cite{johnson2013why,christakis2016what}. Each alert must still be inspected by a person, so the cost of false alerts grows with the size of the code base.
+
+Several lines of work try to reduce this cost. Learning-based approaches train classifiers on labeled alerts~\cite{kharkar2022learning}, but their reported performance depends strongly on how the data are split: Kang et al.\ showed that data leakage and duplication can make such classifiers appear more accurate than they are~\cite{kang2022detecting}. More recently, LLMs have been used to inspect alerts with their surrounding code~\cite{wen2024llm4sa,li2024llift,chen2024llm4fpm,iranmanesh2025zerofalse,du2025llm4pfa,klieber2026adjudicate}, and an industrial study reports that combining LLMs with static analysis removes a large share of false alerts~\cite{du2026industry}. Most of these studies use large proprietary models or open models with tens of billions of parameters.
+
+Two practical constraints motivate this work. First, organizations that handle sensitive code may not allow it to be sent to an external API. Second, running a large open model locally requires several high-end GPUs~\cite{chen2024llm4fpm}. Small language models (SLMs) with one to a few billion parameters can run on a single consumer GPU, but there is limited evidence on how well they verify static-analysis alerts and whether lightweight fine-tuning improves them beyond prompting.\TODO{re-check this claim after the literature survey; cite any SLM-based alert verification work found.}
+
+This paper studies a two-stage pipeline (Fig.~\ref{fig:pipeline}). In Stage~1, \codeql{} analyzes C/C++ code and reports alerts with their data-flow paths. In Stage~2, an SLM (\model{}~\cite{hui2024qwen25coder}) receives the alert, the enclosing function and the path, and decides whether the alert is likely real. We address three research questions:
+
+\begin{itemize}
+\item \textbf{RQ1:} Without task-specific training, how many false \codeql{} alerts can an SLM remove, and how many true alerts does it discard?
+\item \textbf{RQ2:} How much does QLoRA fine-tuning~\cite{dettmers2023qlora} change this trade-off?
+\item \textbf{RQ3:} What is the inference cost, and how do the results change on alerts from real-world projects (Big-Vul)?
+\end{itemize}
+
+\noindent The contributions of this paper are:
+\begin{enumerate}
+\item an empirical comparison of \codeql{} alone, \codeql{} with a zero-shot SLM, and \codeql{} with a QLoRA-tuned SLM on three CWE classes in C/C++;
+\item a procedure for building an alert-level dataset from \juliet{} that labels \codeql{} alerts, removes identifiers and comments that reveal the label, and splits data by functional variant to limit leakage;
+\item an analysis of errors and resource cost, and a replication package with code, data and prompts.\TODO{repository link}
+\end{enumerate}
+
+The rest of the paper is organized as follows. Section~\ref{sec:background} introduces \codeql{}, the target weaknesses and QLoRA. Section~\ref{sec:related} reviews related work. Section~\ref{sec:approach} describes the pipeline, and Section~\ref{sec:setup} the experimental setup. Section~\ref{sec:results} answers the research questions, Section~\ref{sec:discussion} discusses errors and threats to validity, and Section~\ref{sec:conclusion} concludes.
+
+% =====================================================================
+\section{Background}
+\label{sec:background}
+
+\subsection{CodeQL}
+\codeql{} treats code as data: it extracts a relational database from the program and evaluates queries written in the QL language over that database~\cite{avgustinov2016ql,codeqldocs}. For compiled languages such as C/C++, the database is usually created by observing a build; a build-free mode for C/C++ is also available in recent releases~\cite{githubbuildfree2025}. Each query has a kind. A \texttt{problem} query reports a single location, while a \texttt{path-problem} query also reports a path from a source (for example, data read from a socket) to a sink (for example, a call to \texttt{system}). Queries are tagged with the CWE identifiers they target and grouped into suites. Results are exported in SARIF~\cite{sarif210}, which includes the rule identifier, message, location and, for path problems, the steps of the data flow.
+
+\subsection{Target weaknesses}
+We study three weakness classes that are common in C/C++ code~\cite{mitre2024top25}:
+\begin{itemize}
+\item \textbf{\cwe{78} (OS command injection):} externally controlled data reaches a command-execution function such as \texttt{system} or \texttt{execl}.
+\item \textbf{\cwe{134} (uncontrolled format string):} externally controlled data is used as the format argument of a \texttt{printf}-family function.
+\item \textbf{\cwe{121} (stack-based buffer overflow):} a write exceeds the bounds of a buffer allocated on the stack.
+\end{itemize}
+The first two are taint-style weaknesses for which \codeql{} provides path-problem queries; the third depends on buffer sizes and bounds checks and is mostly reported by problem queries without a path.\TODO{confirm with the actual list of rules that fire on Juliet.}
+
+\subsection{Small language models and QLoRA}
+We use the term small language model for models with up to a few billion parameters that can run on a single consumer GPU. LoRA~\cite{hu2022lora} fine-tunes a model by learning low-rank updates to selected weight matrices while keeping the original weights frozen. QLoRA~\cite{dettmers2023qlora} additionally stores the frozen weights in 4-bit NormalFloat (NF4) format, which reduces the memory needed for fine-tuning.
+
+% =====================================================================
+\section{Related Work}
+\label{sec:related}
+
+\subsection{Learning-based false-positive reduction}
+Kharkar et al.\ trained Transformer models to identify false-positive warnings for null-dereference and resource-leak checkers~\cite{kharkar2022learning}. Kang et al.\ re-examined learning-based false-alarm detectors and found that data leakage and data duplication in the experimental procedure led to over-optimistic results; they also provided guidelines for evaluating such detectors~\cite{kang2022detecting}. We follow these guidelines when splitting our data (Section~\ref{sec:setup}).
+
+\subsection{LLM-assisted alert inspection}
+LLM4SA queries an LLM with code snippets extracted by program-dependence traversal and evaluates the approach on Juliet and real-world C/C++ projects~\cite{wen2024llm4sa}. LLift combines a static analyzer with an LLM for use-before-initialization bugs in the Linux kernel~\cite{li2024llift}. LLM4FPM extracts line-level context with an extended code property graph and uses an open 32B model~\cite{chen2024llm4fpm}. ZeroFalse enriches \codeql{} alerts with flow-sensitive traces and CWE-specific knowledge before asking an LLM to adjudicate them~\cite{iranmanesh2025zerofalse}. LLM4PFA uses an LLM agent to reason about path feasibility~\cite{du2025llm4pfa}, and Du et al.\ evaluate LLM-based false-alarm reduction on an industrial code base~\cite{du2026industry}. Klieber et al.\ add error-reduction techniques, such as consistency checks across repeated runs, to LLM adjudication~\cite{klieber2026adjudicate}. IRIS uses an LLM to infer taint specifications for \codeql{} on Java projects~\cite{li2025iris}. Li et al.\ argue that an LLM explanation alone cannot establish that a reported error is impossible, and use the LLM instead to provide context to a sound analyzer~\cite{li2026evident}. Compared with these studies, we focus on a single SLM that runs locally and measure the effect of fine-tuning under a fixed input format.\TODO{add 1--2 sentences on how our setting differs once the survey is complete.}
+
+\subsection{Language models for vulnerability detection}
+Function-level vulnerability detection with code language models remains difficult on realistic data: on PrimeVul, models that score well on earlier benchmarks show low F1~\cite{ding2025primevul}. Recent work trains small models to reason about vulnerabilities with reinforcement learning~\cite{weyssow2025r2vul,simoni2025grpo}. These studies classify functions; in contrast, we classify alerts that a static analyzer has already localized.
+
+% =====================================================================
+\section{Approach}
+\label{sec:approach}
+
+\input{figures/pipeline.tex}
+
+\subsection{Stage 1: alert generation}
+We build a \codeql{} database for the target code and run the C/C++ query suite \texttt{cpp-security-and-quality}. We keep alerts whose rule is tagged with a CWE in one of three groups: command injection (\cwe{78}), format string (\cwe{134}), and buffer overflow (\cwe{119}, \cwe{120}, \cwe{121}, \cwe{122}, \cwe{131}, \cwe{787}, \cwe{805}). Each alert is converted into a record containing the rule identifier, message, location and, when available, the data-flow path (Appendix~\ref{app:schema}).
+
+\subsection{Context construction}
+For each alert we extract (i) the function that encloses the alert location, obtained with a C/C++ parser, and (ii) the steps of the data-flow path, each given as a file, a line and the code on that line. We mark the alert line with the comment \texttt{/* ALERT */}. To prevent the model from relying on benchmark artifacts, we remove all comments and rename identifiers that contain the strings \texttt{bad}, \texttt{good}, \texttt{CWE}, \texttt{G2B} or \texttt{B2G} (Section~\ref{sec:setup}). Inputs longer than \tbd{} tokens are truncated around the alert line.\TODO{set the token budget.}
+
+\subsection{Stage 2: SLM verification}
+The SLM receives a prompt (Appendix~\ref{app:prompt}) with the CWE, a CWE-specific criterion for when the alert is real, the rule message, the data-flow path and the function. It is asked to answer with one word, \texttt{REAL} or \texttt{FALSE}. Instead of parsing generated text, we read the probabilities of the two answer tokens at the first output position and compute the score
+\begin{equation}
+s = \frac{P(\texttt{REAL})}{P(\texttt{REAL}) + P(\texttt{FALSE})}.
+\end{equation}
+An alert is kept if $s \geq \tau$. We report results for $\tau = 0.5$ and for $\tau_{95}$, the largest threshold that keeps recall at or above 95\% on the validation split. If the pipeline fails on an alert (for example, the function cannot be parsed), the alert is kept, so that failures do not hide real defects.
+
+\subsection{QLoRA fine-tuning}
+For configuration \CfgD{} we fine-tune \model{} with QLoRA on the training split, using the same prompt as \CfgB{} and the single-word answer as the target. The loss is computed on the answer tokens only. Initial hyperparameters are rank $r=16$, $\alpha=32$, 4-bit NF4 quantization, learning rate \tbd{}, \tbd{} epochs, and maximum sequence length \tbd{}; hyperparameters are selected on the validation split.\TODO{class balancing strategy for training; final hyperparameters; library (Unsloth/PEFT) and version.}
+
+% =====================================================================
+\section{Experimental Setup}
+\label{sec:setup}
+
+\subsection{Dataset construction}
+We use the C/C++ part of Juliet~1.3, which contains 64{,}099 test cases covering 118 CWEs~\cite{boland2012juliet,black2018juliet13}. Each test case implements a weakness in functions whose names contain \texttt{bad} and provides fixed versions in functions whose names contain \texttt{good} (for example, \texttt{goodG2B} uses a safe source with the original sink). We select the test-case directories for \cwe{78}, \cwe{134} and \cwe{121}, exclude Windows-specific files, and build a \codeql{} database by compiling each file.
+
+\textbf{Labeling.} An alert is labeled \emph{real} if it is located in a function whose name contains \texttt{bad} and its rule belongs to the CWE group of the test case. It is labeled \emph{false} if it is located in a function whose name contains \texttt{good} and its rule belongs to that group. Alerts in other locations (for example, support files or \texttt{main}) and alerts whose rule belongs to a different CWE group are excluded. Duplicate alerts (same file, line and rule) are merged. We manually checked a stratified sample of \DataManualChecked{} alerts; the heuristic label agreed with the manual label in \DataManualAgree{} cases.\TODO{report disagreements and how they were handled.}
+
+\textbf{Anonymization.} Juliet identifiers and comments reveal the label (for example, \texttt{/* FLAW */} or a function named \texttt{\ldots\_bad}). We therefore apply the anonymization described in Section~\ref{sec:approach} before any model sees the code.
+
+\textbf{Splitting.} Test cases that share the same source and sink but differ in control or data flow (flow variants) are close to each other. To reduce leakage, we assign all alerts of a functional variant (one source/sink combination within a CWE) to the same split, with a 70/10/20 ratio for train/validation/test per CWE group. Table~\ref{tab:dataset} summarizes the resulting dataset.
+
+\input{tables/dataset.tex}
+
+\textbf{Real-world alerts (Test~2).} To check whether results on synthetic code carry over to real code, we build a second test set from Big-Vul, a dataset of C/C++ functions linked to CVE-fixing commits from 348 GitHub projects~\cite{fan2020bigvul}. We select functions whose CWE belongs to one of our three groups, choose \NumRealProjects{} projects, check out the parent of each fixing commit (the vulnerable version), and run the same \codeql{} queries. Because older commits are often difficult to build, these databases are created in build-free mode~\cite{githubbuildfree2025}. An alert is labeled \emph{real} if it lies on a line modified by the fix in a function marked as vulnerable, and \emph{false} if it lies in a function not changed by the fix; alerts in vulnerable functions but away from the modified lines are excluded. Automatic labels derived from fixing commits are known to be noisy~\cite{croft2023dataquality,ding2025primevul}, so every alert in this set was checked manually. Test~2 is used only for evaluation: prompts, hyperparameters and thresholds are fixed on the Juliet validation split. \TODO{project names, commits, number of alerts before/after manual check, agreement.}
+
+\subsection{Configurations}
+Table~\ref{tab:configs} lists the configurations. \CfgA{} keeps every alert and represents the behavior of \codeql{} alone. \CfgB{} and \CfgD{} share the same input and prompt, so the difference between them isolates the effect of fine-tuning.
+
+\input{tables/configs.tex}
+
+\subsection{Metrics}
+We treat a real alert as the positive class. Let TP be real alerts that are kept, FN real alerts that are filtered out, FP false alerts that are kept, and TN false alerts that are filtered out. We report recall $=\mathrm{TP}/(\mathrm{TP}+\mathrm{FN})$, precision $=\mathrm{TP}/(\mathrm{TP}+\mathrm{FP})$, F1, the number of missed real alerts (FN), and the false-positive reduction rate
+\begin{equation}
+\FPRR = \frac{\mathrm{TN}}{\mathrm{TN}+\mathrm{FP}},
+\end{equation}
+i.e., the share of false alerts that the pipeline removes. Because the classes can be imbalanced, we also report the Matthews correlation coefficient (MCC) and the area under the precision--recall curve (AUPRC) computed from $s$. By construction, \CfgA{} has a recall of 100\% and an $\FPRR$ of 0\%. We report the mean over \NumSeeds{} fine-tuning seeds for \CfgD{}, 95\% bootstrap confidence intervals (1{,}000 resamples), and McNemar's test for paired comparisons between \CfgB{} and \CfgD{}. Latency and peak GPU memory are measured per alert.
+
+\subsection{Implementation}
+\TODO{\codeql{} CLI version and query-pack version; GPU (e.g., Colab T4, 16\,GB); Python and library versions; random seeds; total training time.}
+
+% =====================================================================
+\section{Results}
+\label{sec:results}
+
+\input{tables/main_results.tex}
+
+\subsection{RQ1: Zero-shot verification}
+Table~\ref{tab:main} reports the results on the test split. With $\tau = 0.5$, \CfgB{} retains \ResBRecall\% of real alerts and removes \ResBFPRR\% of false alerts, missing \ResBMissed{} real alerts.\TODO{Interpret: is the zero-shot model biased towards one answer? Compare with $\tau_{95}$.}
+
+\subsection{RQ2: Effect of QLoRA fine-tuning}
+\CfgD{} retains \ResDRecall\% of real alerts and removes \ResDFPRR\% of false alerts (McNemar's test against \CfgB{}: $p=\McNemarBD$).\TODO{Describe the change relative to \CfgB{} with the confidence intervals; state whether the difference is statistically significant before calling it an improvement. Table~\ref{tab:percwe} for per-CWE differences.}
+
+\input{tables/per_cwe.tex}
+
+\subsection{RQ3: Cost and real-world alerts}
+Table~\ref{tab:cost} reports latency and memory. Table~\ref{tab:real} reports the results on Test~2. On these real-world alerts, \CfgD{} retains \ResDRecallReal\% of real alerts and removes \ResDFPRRReal\% of false alerts.\TODO{Compare with Test~1 and discuss the gap; given the small size of Test~2, interpret the confidence intervals rather than point estimates.}
+
+\input{tables/cost.tex}
+\input{tables/real_results.tex}
+
+% =====================================================================
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{Error analysis}
+\TODO{Two cases where the SLM correctly filters a false alert (e.g., the data is a constant or a length check precedes the copy) and one case where it fails (e.g., the relevant check is in another file or depends on a global variable). Show short code excerpts.}
+
+\subsection{Threats to validity}
+\textbf{Internal validity.} Labels are derived from Juliet function names; this heuristic may mislabel alerts in helper functions or in \texttt{good} functions that still contain a weakness. The manual check of a sample estimates this error. Anonymization may leave other cues, such as string constants that differ between good and bad variants. Prompts and thresholds were tuned on the validation split only.
+
+\textbf{Data contamination.} Juliet has been public since 2010, so the pre-trained model may have seen its code. Anonymization reduces but does not remove this risk; results on the real-world alerts provide a partial check.
+
+\textbf{External validity.} Juliet programs are small and synthetic. Test~2 adds real code, but it is small, covers \NumRealProjects{} projects, and its databases were built without compilation, which may change the set of alerts \codeql{} reports. Real code has longer data flows, macros and inter-file dependencies that function-level context does not capture. We study three CWE groups, one static analyzer and one model size, and the findings may not transfer to other settings.
+
+\textbf{Construct validity.} We evaluate alerts, not vulnerabilities: the recall of the pipeline cannot exceed the recall of \codeql{}, and defects that \codeql{} does not report are outside the scope of this study. An SLM decision does not prove that an alert is infeasible~\cite{li2026evident}; for this reason we also report the operating point $\tau_{95}$, which prioritizes recall.
+
+% =====================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+\TODO{Summarize the answers to RQ1--RQ3 in 4--6 sentences without restating all numbers.}
+
+Future work includes retrieving similar labeled alerts as in-context examples, extending the context beyond the enclosing function, calibrating the decision threshold to bound the number of missed real alerts, and building a labeled alert dataset from real projects using vulnerability-fixing commits.
+
+\section*{Data Availability}
+\TODO{Link to the repository with scripts, the alert dataset, prompts, configuration files and raw predictions.}
+
+% =====================================================================
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\appendices
+\section{Prompt}
+\label{app:prompt}
+\input{appendix/prompt.tex}
+
+\section{Alert record}
+\label{app:schema}
+\TODO{Short description of the fields of an alert record (see schema/alert.schema.json in the repository).}
+
+\end{document}

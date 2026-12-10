@@ -1,0 +1,34 @@
+% Prompt dung chung cho B va D (giu nguyen tieng Anh o ca hai ban bai bao).
+\begin{lstlisting}[style=prompt]
+[system]
+You are a security code reviewer. You check alerts produced by the
+CodeQL static analyzer for C/C++ code.
+
+[user]
+Weakness: {cwe_id} - {cwe_name}
+The alert is real only if: {cwe_criterion}
+Analyzer rule: {rule_id}
+Analyzer message: {message}
+
+Data-flow path reported by the analyzer (source -> sink):
+{path_steps | "Not available for this rule."}
+
+Function containing the alert (the alert line ends with /* ALERT */):
+```c
+{function_code}
+```
+
+Can the reported weakness occur at the marked line when the program
+runs? Answer REAL if it can. Answer FALSE if the code prevents it
+(for example: the data is a constant, is validated, or is bounded).
+Answer with exactly one word: REAL or FALSE.
+
+[assistant]
+\end{lstlisting}
+
+\noindent\EnVi{CWE-specific criteria used for \texttt{\{cwe\_criterion\}}:}{Tiêu chí riêng theo CWE dùng cho \texttt{\{cwe\_criterion\}}:}
+\begin{itemize}
+\item \cwe{78}: \textit{data that reaches the command-execution call can be controlled by an external source (network, file, environment, console) and is not restricted to a safe set of values.}
+\item \cwe{134}: \textit{the format-string argument of a printf-family call can be controlled by an external source.}
+\item \cwe{121}: \textit{a write to a stack-allocated buffer can exceed the size of that buffer.}
+\end{itemize}

@@ -1,0 +1,16 @@
+\begin{table}[t]
+\centering
+\caption{\EnVi{Results on Test~2: real-world alerts from Big-Vul projects (\NumReal{} alerts: \NumRealReal{} real, \NumRealFalse{} false; \NumRealProjects{} projects). Thresholds are taken from the Juliet validation split. Values in \%.}
+               {Kết quả trên Test~2: cảnh báo trên mã thật từ các dự án Big-Vul (\NumReal{} cảnh báo: \NumRealReal{} thật, \NumRealFalse{} sai; \NumRealProjects{} dự án). Ngưỡng lấy từ tập validation của Juliet. Giá trị tính theo \%.}}
+\label{tab:real}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\EnVi{Config.}{Cấu hình} & Recall & Prec. & F1 & FPRR & \EnVi{Missed}{Bỏ sót} \\ \midrule
+\CfgA & \ResARecallReal & \ResAPrecReal & \ResAFOneReal & \ResAFPRRReal & \ResAMissedReal \\
+\CfgB & \ResBRecallReal\ \ResBRecallCIReal & \ResBPrecReal & \ResBFOneReal & \ResBFPRRReal\ \ResBFPRRCIReal & \ResBMissedReal \\
+\CfgD & \ResDRecallReal\ \ResDRecallCIReal & \ResDPrecReal & \ResDFOneReal & \ResDFPRRReal\ \ResDFPRRCIReal & \ResDMissedReal \\
+\bottomrule
+\end{tabular}
+\end{table}

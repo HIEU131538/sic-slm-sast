@@ -1,0 +1,8 @@
+# Cai them tren Colab/GPU (torch da co san tren Colab).
+# Code da kiem tra voi transformers 5.x va tuong thich 4.45+.
+transformers>=4.45
+peft>=0.13
+accelerate>=0.34
+bitsandbytes>=0.43
+pyyaml>=6.0
+jsonschema>=4.20

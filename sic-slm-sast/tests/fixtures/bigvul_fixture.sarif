@@ -1,0 +1,109 @@
+{
+ "version": "2.1.0",
+ "runs": [
+  {
+   "tool": {
+    "driver": {
+     "name": "CodeQL",
+     "rules": [
+      {
+       "id": "cpp/unbounded-write",
+       "properties": {
+        "kind": "problem",
+        "tags": [
+         "security",
+         "external/cwe/cwe-120",
+         "external/cwe/cwe-787"
+        ]
+       }
+      },
+      {
+       "id": "cpp/tainted-format-string",
+       "properties": {
+        "kind": "path-problem",
+        "tags": [
+         "security",
+         "external/cwe/cwe-134"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   "results": [
+    {
+     "ruleId": "cpp/unbounded-write",
+     "message": {
+      "text": "This 'call to strcpy' with input from a parameter may overflow the destination."
+     },
+     "locations": [
+      {
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "src/util.c"
+        },
+        "region": {
+         "startLine": 9
+        }
+       }
+      }
+     ]
+    },
+    {
+     "ruleId": "cpp/unbounded-write",
+     "message": {
+      "text": "far line in vuln func"
+     },
+     "locations": [
+      {
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "src/util.c"
+        },
+        "region": {
+         "startLine": 10
+        }
+       }
+      }
+     ]
+    },
+    {
+     "ruleId": "cpp/unbounded-write",
+     "message": {
+      "text": "FP in other func"
+     },
+     "locations": [
+      {
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "src/util.c"
+        },
+        "region": {
+         "startLine": 17
+        }
+       }
+      }
+     ]
+    },
+    {
+     "ruleId": "cpp/tainted-format-string",
+     "message": {
+      "text": "off target in vuln func"
+     },
+     "locations": [
+      {
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "src/util.c"
+        },
+        "region": {
+         "startLine": 11
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

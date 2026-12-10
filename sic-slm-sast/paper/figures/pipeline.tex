@@ -1,0 +1,32 @@
+% Hinh tong quan pipeline. Nhan chu dung \EnVi{EN}{VI} nen dung chung cho 2 ban.
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[
+  node distance=5mm and 6mm,
+  box/.style={draw, rounded corners=2pt, align=center, font=\footnotesize,
+              minimum height=11mm, text width=24mm, fill=black!3},
+  data/.style={draw, align=center, font=\footnotesize, minimum height=9mm,
+               text width=21mm, fill=white, densely dashed},
+  arr/.style={-{Latex[length=2mm]}, thick},
+  lbl/.style={font=\scriptsize\itshape, text=black!65}
+]
+\node[data] (src) {\EnVi{C/C++ source code}{Mã nguồn C/C++}};
+\node[box, right=of src] (cq) {\codeql\\\EnVi{database + queries}{CSDL + truy vấn}};
+\node[data, right=of cq] (alerts) {\EnVi{Alerts (SARIF)}{Cảnh báo (SARIF)}\\\EnVi{+ data-flow path}{+ đường đi dữ liệu}};
+\node[box, right=of alerts] (ctx) {\EnVi{Context builder}{Bộ dựng ngữ cảnh}\\\scriptsize\EnVi{function, path, anonymization}{hàm, đường đi, ẩn danh hoá}};
+\node[box, right=of ctx, fill=black!8] (slm) {\EnVi{SLM verifier}{Bộ xác minh SLM}\\\scriptsize\EnVi{zero-shot / QLoRA}{zero-shot / QLoRA}};
+\node[data, right=of slm, text width=19mm] (out) {\EnVi{Keep / filter}{Giữ / lọc}\\\scriptsize\EnVi{+ score $s$}{+ điểm $s$}};
+\draw[arr] (src) -- (cq);
+\draw[arr] (cq) -- (alerts);
+\draw[arr] (alerts) -- (ctx);
+\draw[arr] (ctx) -- (slm);
+\draw[arr] (slm) -- (out);
+\node[draw=black!40, dotted, rounded corners, fit=(src)(cq)(alerts),
+      inner sep=4pt, label={[lbl]below:\EnVi{Stage 1: static analysis}{Tầng 1: phân tích tĩnh}}] {};
+\node[draw=black!40, dotted, rounded corners, fit=(ctx)(slm)(out),
+      inner sep=4pt, label={[lbl]below:\EnVi{Stage 2: alert verification}{Tầng 2: xác minh cảnh báo}}] {};
+\end{tikzpicture}
+\caption{\EnVi{Overview of the two-stage pipeline. Configuration \CfgA{} uses Stage~1 only; \CfgB{} and \CfgD{} add Stage~2 with a zero-shot and a QLoRA-fine-tuned SLM, respectively.}
+               {Tổng quan pipeline hai tầng. Cấu hình \CfgA{} chỉ dùng Tầng~1; \CfgB{} và \CfgD{} bổ sung Tầng~2, lần lượt với SLM zero-shot và SLM đã tinh chỉnh bằng QLoRA.}}
+\label{fig:pipeline}
+\end{figure*}

@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Prediction record (v1.0) - mot dong = ket qua cua 1 cau hinh tren 1 canh bao",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "alert_id",
+    "config",
+    "run_id",
+    "seed",
+    "pred",
+    "score"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "alert_id": {
+      "type": "string"
+    },
+    "config": {
+      "enum": [
+        "A",
+        "B",
+        "Bnp",
+        "D"
+      ]
+    },
+    "run_id": {
+      "type": "string",
+      "description": "vd: D-seed1-2026-12-20"
+    },
+    "seed": {
+      "type": "integer"
+    },
+    "split": {
+      "enum": [
+        "train",
+        "val",
+        "test",
+        "real"
+      ],
+      "description": "train chi dung cho chay thu (pilot)"
+    },
+    "pred": {
+      "enum": [
+        0,
+        1
+      ],
+      "description": "1 = GIU canh bao (cho la that), 0 = LOC bo (cho la sai)"
+    },
+    "score": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "s = P(REAL)/(P(REAL)+P(FALSE)) trong [0,1]; config A: 1.0"
+    },
+    "parse_ok": {
+      "type": "boolean",
+      "description": "false neu loi xu ly; khi do pred phai = 1"
+    },
+    "latency_ms": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "vram_peak_gb": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "raw_output": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}

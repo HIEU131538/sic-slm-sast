@@ -1,0 +1,241 @@
+% =====================================================================
+% refs.bib -- tai lieu tham khao dung chung cho ban EN va VI.
+% Cac muc duoi day da duoc doi chieu voi trang goc (arXiv, ACM DL,
+% NIST, tai lieu GitHub) ngay 08/12/2026. Muc nao ghi "% KIEM TRA" thi
+% can xem lai so trang / noi dang chinh thuc truoc khi nop.
+% Cac bai arXiv: kiem tra lai xem da co ban dang hoi nghi/tap chi chua.
+% =====================================================================
+
+% ---------- Van de canh bao sai cua cong cu phan tich tinh ----------
+@inproceedings{johnson2013why,
+  author    = {Brittany Johnson and Yoonki Song and Emerson Murphy-Hill and Robert Bowdidge},
+  title     = {Why Don't Software Developers Use Static Analysis Tools to Find Bugs?},
+  booktitle = {Proceedings of the 35th International Conference on Software Engineering (ICSE)},
+  pages     = {672--681},
+  year      = {2013}
+}
+
+@inproceedings{christakis2016what,
+  author    = {Maria Christakis and Christian Bird},
+  title     = {What Developers Want and Need from Program Analysis: An Empirical Study},
+  booktitle = {Proceedings of the 31st IEEE/ACM International Conference on Automated Software Engineering (ASE)},
+  year      = {2016}
+}
+
+% ---------- Giam canh bao sai bang hoc may (truoc LLM) ----------
+@inproceedings{kharkar2022learning,
+  author    = {Anant Kharkar and Roshanak Zilouchian Moghaddam and Matthew Jin and Xiaoyu Liu and Xin Shi and Colin Clement and Neel Sundaresan},
+  title     = {Learning to Reduce False Positives in Analytic Bug Detectors},
+  booktitle = {Proceedings of the 44th International Conference on Software Engineering (ICSE)},
+  year      = {2022},
+  doi       = {10.1145/3510003.3510153}
+}
+
+@inproceedings{kang2022detecting,
+  author    = {Hong Jin Kang and Khai Loong Aw and David Lo},
+  title     = {Detecting False Alarms from Automatic Static Analysis Tools: How Far are We?},
+  booktitle = {Proceedings of the 44th International Conference on Software Engineering (ICSE)},
+  pages     = {698--709},
+  year      = {2022},
+  doi       = {10.1145/3510003.3510214}
+}
+
+% ---------- LLM ho tro phan tich tinh / loc canh bao ----------
+@article{wen2024llm4sa,
+  author    = {Cheng Wen and Yuandao Cai and Bin Zhang and Jie Su and Zhiwu Xu and Dugang Liu and Shengchao Qin and Zhong Ming and Tian Cong},
+  title     = {Automatically Inspecting Thousands of Static Bug Warnings with Large Language Model: How Far Are We?},
+  journal   = {ACM Transactions on Knowledge Discovery from Data},
+  volume    = {18},
+  year      = {2024},
+  doi       = {10.1145/3653718}
+}
+
+@article{li2024llift,
+  author    = {Haonan Li and Yu Hao and Yizhuo Zhai and Zhiyun Qian},
+  title     = {Enhancing Static Analysis for Practical Bug Detection: An {LLM}-Integrated Approach},
+  journal   = {Proceedings of the ACM on Programming Languages (OOPSLA)},
+  volume    = {8},
+  year      = {2024}
+}
+% KIEM TRA: so issue/article number cua OOPSLA 2024.
+
+@misc{li2026evident,
+  author        = {Haonan Li and Tianyang Zhou and Manu Sridharan and Hang Zhang and Zhiyun Qian},
+  title         = {The Hitchhiker's Guide to Program Analysis, Part {III}: Mostly Harmless {LLMs}},
+  year          = {2026},
+  eprint        = {2606.15122},
+  archivePrefix = {arXiv}
+}
+
+@misc{chen2024llm4fpm,
+  author        = {Jinbao Chen and Hongjing Xiang and Luhao Li and Yu Zhang and Boyao Ding and Qingwei Li},
+  title         = {Utilizing Precise and Complete Code Context to Guide {LLM} in Automatic False Positive Mitigation},
+  year          = {2024},
+  eprint        = {2411.03079},
+  archivePrefix = {arXiv}
+}
+% KIEM TRA: ban v2 (05/2025) co them tac gia; lay danh sach tac gia theo ban moi nhat.
+
+@misc{iranmanesh2025zerofalse,
+  author        = {Mohsen Iranmanesh and Sina Moradi Sabet and Sina Marefat and others},
+  title         = {{ZeroFalse}: Improving Precision in Static Analysis with {LLMs}},
+  year          = {2025},
+  eprint        = {2510.02534},
+  archivePrefix = {arXiv}
+}
+% KIEM TRA: dien du ten 7 tac gia tu trang arXiv.
+
+@misc{du2025llm4pfa,
+  author        = {Xueying Du and Kai Yu and Chong Wang and Yi Zou and Wentai Deng and Zuoyu Ou and Xin Peng and Lingming Zhang and Yiling Lou},
+  title         = {Minimizing False Positives in Static Bug Detection via {LLM}-Enhanced Path Feasibility Analysis},
+  year          = {2025},
+  eprint        = {2506.10322},
+  archivePrefix = {arXiv}
+}
+
+@misc{du2026industry,
+  author        = {Xueying Du and Jiayi Feng and Yi Zou and Wei Xu and Jie Ma and Wei Zhang and Sisi Liu and Xin Peng and Yiling Lou},
+  title         = {Reducing False Positives in Static Bug Detection with {LLMs}: An Empirical Study in Industry},
+  year          = {2026},
+  eprint        = {2601.18844},
+  archivePrefix = {arXiv}
+}
+
+@misc{klieber2026adjudicate,
+  author        = {William Klieber and David Svoboda and Lori Flynn and Ruben Martins},
+  title         = {Using {LLMs} to Adjudicate Static-Analysis Alerts with Error Reduction Techniques},
+  year          = {2026},
+  eprint        = {2607.09979},
+  archivePrefix = {arXiv}
+}
+
+@inproceedings{li2025iris,
+  author    = {Ziyang Li and Saikat Dutta and Mayur Naik},
+  title     = {{IRIS}: {LLM}-Assisted Static Analysis for Detecting Security Vulnerabilities},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2025}
+}
+
+% ---------- LLM / mo hinh nho cho phat hien lo hong ----------
+@inproceedings{ding2025primevul,
+  author    = {Yangruibo Ding and Yanjun Fu and Omniyyah Ibrahim and Chawin Sitawarin and Xinyun Chen and Basel Alomair and David Wagner and Baishakhi Ray and Yizheng Chen},
+  title     = {Vulnerability Detection with Code Language Models: How Far Are We?},
+  booktitle = {Proceedings of the 47th IEEE/ACM International Conference on Software Engineering (ICSE)},
+  year      = {2025}
+}
+% KIEM TRA: danh sach tac gia day du tren trang ICSE 2025 / arXiv 2403.18624.
+
+@misc{weyssow2025r2vul,
+  author        = {Martin Weyssow and Chengran Yang and Junkai Chen and Ratnadira Widyasari and Ting Zhang and others},
+  title         = {{R2Vul}: Learning to Reason about Software Vulnerabilities with Reinforcement Learning and Structured Reasoning Distillation},
+  year          = {2025},
+  eprint        = {2504.04699},
+  archivePrefix = {arXiv}
+}
+
+@misc{simoni2025grpo,
+  author        = {Marco Simoni and Aleksandar Fontana and Giulio Rossolini and Andrea Saracino},
+  title         = {Improving {LLM} Reasoning for Vulnerability Detection via Group Relative Policy Optimization},
+  year          = {2025},
+  eprint        = {2507.03051},
+  archivePrefix = {arXiv}
+}
+
+% ---------- Du lieu va cong cu ----------
+@article{boland2012juliet,
+  author  = {Tim Boland and Paul E. Black},
+  title   = {Juliet 1.1 {C/C++} and {Java} Test Suite},
+  journal = {Computer},
+  volume  = {45},
+  number  = {10},
+  pages   = {88--90},
+  year    = {2012}
+}
+
+@techreport{black2018juliet13,
+  author      = {Paul E. Black},
+  title       = {Juliet 1.3 Test Suite: Changes From 1.2},
+  institution = {National Institute of Standards and Technology},
+  type        = {NIST Technical Note},
+  number      = {1995},
+  year        = {2018},
+  doi         = {10.6028/NIST.TN.1995}
+}
+
+@inproceedings{avgustinov2016ql,
+  author    = {Pavel Avgustinov and Oege de Moor and Michael Peyton Jones and Max Sch{\"a}fer},
+  title     = {{QL}: Object-oriented Queries on Relational Data},
+  booktitle = {30th European Conference on Object-Oriented Programming (ECOOP)},
+  series    = {LIPIcs},
+  volume    = {56},
+  year      = {2016}
+}
+
+@misc{codeqldocs,
+  author       = {{GitHub}},
+  title        = {{CodeQL} Documentation: {CodeQL} {CLI} and Query Help for {C/C++}},
+  howpublished = {\url{https://codeql.github.com/docs/}},
+  note         = {Accessed: Dec. 2026}
+}
+
+@misc{githubbuildfree2025,
+  author       = {{GitHub}},
+  title        = {{CodeQL} can be enabled at scale on {C/C++} repositories in public preview using build-free scanning},
+  howpublished = {GitHub Changelog, Jun. 3, 2025},
+  url          = {https://github.blog/changelog/2025-06-03-codeql-can-be-enabled-at-scale-on-c-c-repositories-in-public-preview-using-build-free-scanning/},
+  year         = {2025}
+}
+
+@misc{sarif210,
+  author       = {{OASIS}},
+  title        = {Static Analysis Results Interchange Format ({SARIF}) Version 2.1.0},
+  howpublished = {OASIS Standard},
+  year         = {2020}
+}
+
+@misc{mitre2024top25,
+  author       = {{MITRE}},
+  title        = {2024 {CWE} Top 25 Most Dangerous Software Weaknesses},
+  howpublished = {\url{https://cwe.mitre.org/top25/}},
+  year         = {2024}
+}
+
+% ---------- Mo hinh va tinh chinh ----------
+@inproceedings{hu2022lora,
+  author    = {Edward J. Hu and Yelong Shen and Phillip Wallis and Zeyuan Allen-Zhu and Yuanzhi Li and Shean Wang and Lu Wang and Weizhu Chen},
+  title     = {{LoRA}: Low-Rank Adaptation of Large Language Models},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2022}
+}
+
+@inproceedings{dettmers2023qlora,
+  author    = {Tim Dettmers and Artidoro Pagnoni and Ari Holtzman and Luke Zettlemoyer},
+  title     = {{QLoRA}: Efficient Finetuning of Quantized {LLMs}},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2023}
+}
+
+@misc{hui2024qwen25coder,
+  author        = {Binyuan Hui and Jian Yang and Zeyu Cui and others},
+  title         = {{Qwen2.5-Coder} Technical Report},
+  year          = {2024},
+  eprint        = {2409.12186},
+  archivePrefix = {arXiv}
+}
+
+% ---------- Big-Vul (Test 2) va chat luong du lieu ----------
+@inproceedings{fan2020bigvul,
+  author    = {Jiahao Fan and Yi Li and Shaohua Wang and Tien N. Nguyen},
+  title     = {A {C/C++} Code Vulnerability Dataset with Code Changes and {CVE} Summaries},
+  booktitle = {Proceedings of the 17th International Conference on Mining Software Repositories (MSR)},
+  year      = {2020},
+  doi       = {10.1145/3379597.3387501}
+}
+
+@inproceedings{croft2023dataquality,
+  author    = {Roland Croft and M. Ali Babar and M. Mehdi Kholoosi},
+  title     = {Data Quality for Software Vulnerability Datasets},
+  booktitle = {Proceedings of the 45th International Conference on Software Engineering (ICSE)},
+  year      = {2023}
+}
+% KIEM TRA: thong tin xuat ban cua croft2023dataquality (ICSE 2023) truoc khi nop.

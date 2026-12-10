@@ -1,0 +1,13 @@
+# Moi truong may ca nhan (du lieu, danh gia, demo). Python >= 3.10
+tree-sitter>=0.23
+tree-sitter-c>=0.23
+tree-sitter-cpp>=0.23
+jsonschema>=4.20
+pyyaml>=6.0
+pandas>=2.0
+numpy>=1.26
+scikit-learn>=1.4
+statsmodels>=0.14
+matplotlib>=3.8
+gradio>=4.0
+pytest>=8.0

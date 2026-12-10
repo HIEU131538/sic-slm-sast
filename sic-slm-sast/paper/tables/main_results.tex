@@ -1,0 +1,20 @@
+\begin{table*}[t]
+\centering
+\caption{\EnVi{Results on the Juliet test split (\NumTest{} alerts: \NumTestReal{} real, \NumTestFalse{} false). Recall, Prec., F1 and FPRR in \%. Values for \CfgD{} are means over \NumSeeds{} seeds; brackets show 95\% bootstrap confidence intervals.}
+               {Kết quả trên tập kiểm thử Juliet (\NumTest{} cảnh báo: \NumTestReal{} thật, \NumTestFalse{} sai). Recall, Prec., F1 và FPRR tính theo \%. Giá trị của \CfgD{} là trung bình trên \NumSeeds{} seed; trong ngoặc là khoảng tin cậy bootstrap 95\%.}}
+\label{tab:main}
+\footnotesize
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+& \multicolumn{6}{c}{\EnVi{Decision threshold $\tau=0.5$}{Ngưỡng quyết định $\tau=0.5$}} & \multicolumn{2}{c}{$\tau_{95}$\textsuperscript{\dag}} & \\
+\cmidrule(lr){2-7}\cmidrule(lr){8-9}
+\EnVi{Config.}{Cấu hình} & Recall & Prec. & F1 & FPRR & \EnVi{Missed}{Bỏ sót} & MCC & Recall & FPRR & AUPRC \\ \midrule
+\CfgA & \ResARecall & \ResAPrec & \ResAFOne & \ResAFPRR & \ResAMissed & \ResAMCC & -- & -- & -- \\
+\CfgB & \ResBRecall\ \ResBRecallCI & \ResBPrec & \ResBFOne & \ResBFPRR\ \ResBFPRRCI & \ResBMissed & \ResBMCC & \ResBRecalltau & \ResBFPRRtau & \ResBAUPRC \\
+\CfgD & \ResDRecall\ \ResDRecallCI & \ResDPrec & \ResDFOne & \ResDFPRR\ \ResDFPRRCI & \ResDMissed & \ResDMCC & \ResDRecalltau & \ResDFPRRtau & \ResDAUPRC \\
+\bottomrule
+\end{tabular}
+\\[2pt]
+\parbox{\textwidth}{\scriptsize \dag~\EnVi{$\tau_{95}$ is the largest threshold that keeps recall $\geq 95\%$ on the validation split; it is then applied unchanged to the test split.}
+{$\tau_{95}$ là ngưỡng lớn nhất giữ recall $\geq 95\%$ trên tập validation; sau đó được áp dụng nguyên vẹn cho tập kiểm thử.}}
+\end{table*}

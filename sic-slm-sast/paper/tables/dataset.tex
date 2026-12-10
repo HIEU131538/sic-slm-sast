@@ -1,0 +1,18 @@
+\begin{table}[t]
+\centering
+\caption{\EnVi{Alert dataset built from \juliet{}}{Bộ dữ liệu cảnh báo xây dựng từ \juliet{}}}
+\label{tab:dataset}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+\EnVi{Group}{Nhóm} & \EnVi{Alerts}{Cảnh báo} & \EnVi{Real}{Thật} & \EnVi{False}{Sai} & \EnVi{Var.}{Biến thể} & Train & Val & Test \\ \midrule
+\cwe{78}  & \DataCmdAlerts & \DataCmdReal & \DataCmdFalse & \DataCmdGroups & \DataCmdTrain & \DataCmdVal & \DataCmdTest \\
+\cwe{134} & \DataFmtAlerts & \DataFmtReal & \DataFmtFalse & \DataFmtGroups & \DataFmtTrain & \DataFmtVal & \DataFmtTest \\
+\cwe{121} & \DataBufAlerts & \DataBufReal & \DataBufFalse & \DataBufGroups & \DataBufTrain & \DataBufVal & \DataBufTest \\ \midrule
+\EnVi{Total}{Tổng} & \DataAllAlerts & \DataAllReal & \DataAllFalse & \DataAllGroups & \DataAllTrain & \DataAllVal & \DataAllTest \\
+\bottomrule
+\end{tabular}
+\\[2pt]
+\parbox{\columnwidth}{\scriptsize \EnVi{Var.: number of functional variants (source/sink combinations). Splits are made at the level of functional variants.}{Biến thể: số biến thể chức năng (tổ hợp nguồn/đích). Việc chia tập được thực hiện theo biến thể chức năng.}}
+\end{table}

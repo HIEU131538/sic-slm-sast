@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Du lieu lon / tai lai duoc (KHONG day len GitHub)
+juliet/
+datasets/
+*.zip
+db_*/
+codeql-db*/
+data/raw/*.sarif
+build_errors.log
+
+# Mo hinh
+checkpoints/
+*.safetensors
+*.bin
+wandb/
+
+# LaTeX build
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.bbl
+paper/*.blg
+paper/*.fls
+paper/*.fdb_latexmk
+paper/*.xdv
+paper/*.synctex.gz
+paper/main_*.pdf
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+.env

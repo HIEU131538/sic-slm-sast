@@ -1,0 +1,18 @@
+\begin{table}[t]
+\centering
+\caption{\EnVi{Evaluated configurations}{Các cấu hình được đánh giá}}
+\label{tab:configs}
+\footnotesize
+\begin{tabular}{@{}lp{0.70\columnwidth}@{}}
+\toprule
+\EnVi{ID}{Mã} & \EnVi{Description}{Mô tả} \\ \midrule
+\CfgA   & \EnVi{\codeql{} only; every alert is kept.}{Chỉ \codeql{}; giữ mọi cảnh báo.} \\
+\CfgB   & \EnVi{\codeql{} + \model{} (zero-shot), input: enclosing function, alert message, data-flow path.}
+                {\codeql{} + \model{} (zero-shot), đầu vào: hàm chứa cảnh báo, thông điệp cảnh báo, đường đi dữ liệu.} \\
+\CfgD   & \EnVi{Same input and prompt as \CfgB{}; the SLM is fine-tuned with QLoRA on the training split.}
+                {Cùng đầu vào và prompt như \CfgB{}; SLM được tinh chỉnh bằng QLoRA trên tập huấn luyện.} \\
+\CfgBnp & \EnVi{Optional ablation: \CfgB{} without the data-flow path.}
+                {Thí nghiệm phụ (tuỳ chọn): \CfgB{} nhưng bỏ đường đi dữ liệu.} \\
+\bottomrule
+\end{tabular}
+\end{table}

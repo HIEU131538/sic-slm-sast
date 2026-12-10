@@ -1,0 +1,1 @@
+{"schema_version": "1.0", "alert_id": "cmd-000001", "config": "B", "run_id": "B-seed0", "seed": 0, "split": "test", "pred": 1, "score": 0.83, "parse_ok": true, "latency_ms": 412.0, "vram_peak_gb": 2.1, "raw_output": "REAL"}

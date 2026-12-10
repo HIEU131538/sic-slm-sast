@@ -1,0 +1,179 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Alert record (v1.0) - mot dong trong file .jsonl = mot canh bao CodeQL",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "alert_id",
+    "source",
+    "testcase_id",
+    "cwe_group",
+    "functional_variant",
+    "flow_variant",
+    "rule_id",
+    "rule_cwes",
+    "message",
+    "location",
+    "function_name_raw",
+    "function_code",
+    "dataflow_path",
+    "label",
+    "label_source",
+    "split"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "alert_id": {
+      "type": "string",
+      "description": "Vi du: cmd-000123 (cmd/fmt/buf + so thu tu 6 chu so)"
+    },
+    "source": {
+      "enum": [
+        "juliet-1.3",
+        "real-world"
+      ]
+    },
+    "project": {
+      "type": "string",
+      "description": "juliet hoac ten repo (vd: openssl@3.0.0)"
+    },
+    "testcase_id": {
+      "type": "string",
+      "description": "Ten file bo hau to chu cai va duoi, vd: CWE78_OS_Command_Injection__char_env_system_54"
+    },
+    "cwe_group": {
+      "enum": [
+        "CWE-78",
+        "CWE-134",
+        "CWE-121"
+      ]
+    },
+    "functional_variant": {
+      "type": "string",
+      "description": "Phan giua '__' va '_NN', vd: char_env_system"
+    },
+    "flow_variant": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "So NN, vd 54; null neu la real-world"
+    },
+    "rule_id": {
+      "type": "string",
+      "description": "vd: cpp/command-line-injection"
+    },
+    "rule_kind": {
+      "enum": [
+        "problem",
+        "path-problem"
+      ]
+    },
+    "rule_cwes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "vd: [\"CWE-78\",\"CWE-88\"]"
+    },
+    "message": {
+      "type": "string"
+    },
+    "location": {
+      "type": "object",
+      "required": [
+        "file",
+        "start_line"
+      ],
+      "properties": {
+        "file": {
+          "type": "string",
+          "description": "Duong dan tuong doi tu thu muc goc Juliet"
+        },
+        "start_line": {
+          "type": "integer"
+        },
+        "end_line": {
+          "type": "integer"
+        }
+      }
+    },
+    "function_name_raw": {
+      "type": "string",
+      "description": "Ten ham GOC (chi de gan nhan, KHONG dua vao mo hinh)"
+    },
+    "function_start_line": {
+      "type": "integer"
+    },
+    "function_code": {
+      "type": "string",
+      "description": "Code ham DA AN DANH, dong canh bao co danh dau /* ALERT */"
+    },
+    "dataflow_path": {
+      "type": "array",
+      "description": "Rong [] neu luat la 'problem'. Moi buoc da an danh.",
+      "items": {
+        "type": "object",
+        "required": [
+          "file",
+          "line",
+          "code"
+        ],
+        "properties": {
+          "file": {
+            "type": "string"
+          },
+          "line": {
+            "type": "integer"
+          },
+          "code": {
+            "type": "string",
+            "description": "Dong code tai buoc nay (da xoa comment, da doi ten)"
+          }
+        }
+      }
+    },
+    "label": {
+      "enum": [
+        0,
+        1
+      ],
+      "description": "1 = canh bao that, 0 = canh bao sai"
+    },
+    "label_source": {
+      "enum": [
+        "juliet-function-name",
+        "bigvul-patch-heuristic",
+        "manual"
+      ]
+    },
+    "manual_check": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "checker": {
+          "type": "string"
+        },
+        "agree": {
+          "type": "boolean"
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    },
+    "split": {
+      "enum": [
+        "train",
+        "val",
+        "test",
+        "real"
+      ],
+      "description": "real = Test 2 (Big-Vul, ma that)"
+    }
+  }
+}

@@ -1,0 +1,25 @@
+# Cau hinh QLoRA khoi diem (cau hinh D). Chi chinh tren tap val; ghi moi lan doi vao docs/EXPERIMENT_LOG.md
+model: Qwen/Qwen2.5-Coder-1.5B-Instruct
+include_path: true          # D dung cung dau vao voi B
+max_seq_len: 3072           # chot lai theo phan vi 95% do dai prompt (model/inspect_lengths)
+balance: downsample         # downsample | none  (chi ap dung cho tap train)
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.05
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+train:
+  epochs: 2
+  learning_rate: 2.0e-4
+  per_device_batch_size: 4
+  grad_accum: 4             # batch hieu dung = 16
+  warmup_ratio: 0.05
+  scheduler: cosine
+  weight_decay: 0.0
+  eval_every_steps: 50
+  logging_steps: 10
+quant:
+  load_in_4bit: true
+  quant_type: nf4
+  double_quant: true
+  compute_dtype: float16    # T4 khong ho tro bf16 toc do cao

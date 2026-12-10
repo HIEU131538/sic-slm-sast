@@ -1,0 +1,211 @@
+% =====================================================================
+% main_vi.tex -- Ban tieng Viet.
+% Bien dich bang XeLaTeX. Xem README.md.
+% Ban tieng Anh (main_en.tex) la ban goc; sua noi dung o ban EN truoc
+% roi cap nhat sang ban nay. So lieu, hinh, bang dung chung nen tu dong khop.
+% =====================================================================
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\newcommand{\EnVi}[2]{#2}          % chon chu tieng Viet
+\input{common/preamble.tex}
+\usepackage{polyglossia}
+\setmainlanguage{vietnamese}
+\setotherlanguage{english}
+\input{common/macros.tex}
+\renewcommand{\IEEEkeywordsname}{Từ khoá}
+
+\begin{document}
+
+\title{Phát hiện lỗ hổng mã nguồn C/C++ bằng mô hình ngôn ngữ nhỏ kết hợp phân tích tĩnh: xác minh cục bộ cảnh báo của CodeQL\TODO{chốt tên sau khi có kết quả}}
+
+\author{
+\IEEEauthorblockN{Dương Ngọc Hiếu, \TODO{Thành viên 2}, \TODO{Thành viên 3}}
+\IEEEauthorblockA{Học viện Kỹ thuật Mật mã, Hà Nội, Việt Nam\\
+\TODO{email}}
+}
+
+\maketitle
+
+% ---------------------------------------------------------------------
+\begin{abstract}
+Các công cụ kiểm thử bảo mật tĩnh (SAST) sinh ra nhiều cảnh báo không ứng với lỗi khai thác được, và việc rà soát thủ công các cảnh báo này tốn thời gian của người phân tích. Một số nghiên cứu gần đây dùng mô hình ngôn ngữ lớn (LLM) để phân loại cảnh báo thật và cảnh báo sai, nhưng phần lớn dựa trên mô hình lớn truy cập qua API đám mây; cách làm này có thể không phù hợp khi mã nguồn không được phép gửi ra ngoài tổ chức. Bài báo này khảo sát khả năng một mô hình ngôn ngữ nhỏ (SLM) 1,5 tỷ tham số, chạy trên một GPU, xác minh cảnh báo của CodeQL cho mã C/C++. Chúng tôi xây dựng pipeline hai tầng: CodeQL đưa ra cảnh báo kèm đường đi dữ liệu, sau đó SLM phân loại từng cảnh báo. Ba cấu hình được so sánh trên các cảnh báo sinh từ bộ Juliet C/C++ 1.3 cho CWE-78, CWE-134 và CWE-121: chỉ dùng CodeQL, CodeQL kết hợp SLM zero-shot, và CodeQL kết hợp SLM tinh chỉnh bằng QLoRA. \TODO{Một đến hai câu nêu kết quả chính, ví dụ: ``Trên tập kiểm thử, cấu hình tinh chỉnh loại bỏ \ResDFPRR\% cảnh báo sai và giữ lại \ResDRecall\% cảnh báo thật, so với \ResBFPRR\% và \ResBRecall\% của cấu hình zero-shot.''} Các cấu hình còn được đánh giá, không chỉnh lại, trên các cảnh báo đã kiểm tra thủ công từ dự án thực tế trong bộ dữ liệu Big-Vul; bài báo cũng thảo luận giới hạn của ngữ cảnh cấp hàm và dữ liệu tổng hợp.
+\end{abstract}
+
+\begin{IEEEkeywords}
+phân tích tĩnh, cảnh báo sai, CodeQL, mô hình ngôn ngữ nhỏ, QLoRA, phát hiện lỗ hổng
+\end{IEEEkeywords}
+
+% =====================================================================
+\section{Giới thiệu}
+\label{sec:intro}
+
+Công cụ phân tích tĩnh kiểm tra mã nguồn mà không cần thực thi chương trình và được dùng rộng rãi để phát hiện sớm điểm yếu bảo mật. Để hạn chế bỏ sót lỗi, các công cụ này ước lượng dư hành vi của chương trình, dẫn đến những cảnh báo không thể xảy ra trong thực tế. Các khảo sát lập trình viên cho thấy tỷ lệ cảnh báo sai cao là một lý do chính khiến công cụ phân tích tĩnh không được sử dụng thường xuyên~\cite{johnson2013why,christakis2016what}. Mỗi cảnh báo vẫn cần người xem xét, nên chi phí do cảnh báo sai tăng theo kích thước mã nguồn.
+
+Nhiều hướng nghiên cứu nhằm giảm chi phí này. Các phương pháp học máy huấn luyện bộ phân loại trên cảnh báo đã gán nhãn~\cite{kharkar2022learning}, tuy nhiên kết quả phụ thuộc nhiều vào cách chia dữ liệu: Kang và cộng sự chỉ ra rằng rò rỉ và trùng lặp dữ liệu có thể khiến các bộ phân loại này trông chính xác hơn thực tế~\cite{kang2022detecting}. Gần đây, LLM được dùng để xem xét cảnh báo cùng đoạn mã liên quan~\cite{wen2024llm4sa,li2024llift,chen2024llm4fpm,iranmanesh2025zerofalse,du2025llm4pfa,klieber2026adjudicate}, và một nghiên cứu trong môi trường công nghiệp cho biết việc kết hợp LLM với phân tích tĩnh loại bỏ được phần lớn cảnh báo sai~\cite{du2026industry}. Đa số các nghiên cứu này dùng mô hình thương mại lớn hoặc mô hình mở có hàng chục tỷ tham số.
+
+Hai ràng buộc thực tế là động lực của nghiên cứu này. Thứ nhất, tổ chức xử lý mã nguồn nhạy cảm có thể không cho phép gửi mã tới API bên ngoài. Thứ hai, chạy cục bộ một mô hình mở cỡ lớn đòi hỏi nhiều GPU cao cấp~\cite{chen2024llm4fpm}. Mô hình ngôn ngữ nhỏ (SLM) từ một đến vài tỷ tham số có thể chạy trên một GPU phổ thông, nhưng hiện có ít bằng chứng về khả năng của chúng trong việc xác minh cảnh báo phân tích tĩnh, cũng như về việc tinh chỉnh nhẹ có cải thiện được so với chỉ dùng prompt hay không.\TODO{kiểm tra lại nhận định này sau khi khảo sát tài liệu; trích dẫn các nghiên cứu dùng SLM để xác minh cảnh báo nếu có.}
+
+Bài báo khảo sát một pipeline hai tầng (Hình~\ref{fig:pipeline}). Ở Tầng~1, \codeql{} phân tích mã C/C++ và đưa ra cảnh báo kèm đường đi dữ liệu. Ở Tầng~2, một SLM (\model{}~\cite{hui2024qwen25coder}) nhận cảnh báo, hàm chứa cảnh báo và đường đi dữ liệu, rồi quyết định cảnh báo có khả năng là thật hay không. Bài báo trả lời ba câu hỏi nghiên cứu:
+
+\begin{itemize}
+\item \textbf{RQ1:} Khi chưa huấn luyện riêng cho bài toán, SLM loại được bao nhiêu cảnh báo sai của \codeql{} và loại nhầm bao nhiêu cảnh báo thật?
+\item \textbf{RQ2:} Tinh chỉnh bằng QLoRA~\cite{dettmers2023qlora} thay đổi sự đánh đổi này như thế nào?
+\item \textbf{RQ3:} Chi phí suy luận ra sao, và kết quả thay đổi thế nào trên cảnh báo từ dự án thực tế (Big-Vul)?
+\end{itemize}
+
+\noindent Đóng góp của bài báo gồm:
+\begin{enumerate}
+\item so sánh thực nghiệm giữa \codeql{} đơn lẻ, \codeql{} kết hợp SLM zero-shot và \codeql{} kết hợp SLM tinh chỉnh QLoRA trên ba nhóm CWE của C/C++;
+\item quy trình xây dựng bộ dữ liệu ở mức cảnh báo từ \juliet{}: gán nhãn cảnh báo \codeql{}, loại bỏ định danh và chú thích làm lộ nhãn, chia dữ liệu theo biến thể chức năng để hạn chế rò rỉ;
+\item phân tích lỗi và chi phí tài nguyên, kèm gói tái lập gồm mã nguồn, dữ liệu và prompt.\TODO{link kho mã}
+\end{enumerate}
+
+Phần còn lại của bài được tổ chức như sau. Mục~\ref{sec:background} giới thiệu \codeql{}, các điểm yếu mục tiêu và QLoRA. Mục~\ref{sec:related} điểm qua các nghiên cứu liên quan. Mục~\ref{sec:approach} mô tả pipeline và Mục~\ref{sec:setup} mô tả thiết lập thực nghiệm. Mục~\ref{sec:results} trả lời các câu hỏi nghiên cứu, Mục~\ref{sec:discussion} thảo luận lỗi và các yếu tố ảnh hưởng đến độ tin cậy, và Mục~\ref{sec:conclusion} kết luận.
+
+% =====================================================================
+\section{Kiến thức nền tảng}
+\label{sec:background}
+
+\subsection{CodeQL}
+\codeql{} coi mã nguồn như dữ liệu: công cụ trích xuất chương trình thành một cơ sở dữ liệu quan hệ và thực thi các truy vấn viết bằng ngôn ngữ QL trên cơ sở dữ liệu đó~\cite{avgustinov2016ql,codeqldocs}. Với ngôn ngữ biên dịch như C/C++, cơ sở dữ liệu thường được tạo bằng cách theo dõi quá trình build; các phiên bản gần đây cũng hỗ trợ chế độ không cần build cho C/C++~\cite{githubbuildfree2025}. Mỗi truy vấn có một loại (kind). Truy vấn \texttt{problem} chỉ báo một vị trí, còn truy vấn \texttt{path-problem} báo thêm đường đi từ nguồn (source, ví dụ dữ liệu đọc từ socket) đến điểm nguy hiểm (sink, ví dụ lời gọi \texttt{system}). Truy vấn được gắn thẻ mã CWE mà nó nhắm tới và được gom thành các bộ truy vấn (suite). Kết quả được xuất ra định dạng SARIF~\cite{sarif210}, gồm mã luật, thông điệp, vị trí và, với path-problem, các bước của luồng dữ liệu.
+
+\subsection{Các điểm yếu mục tiêu}
+Nghiên cứu tập trung vào ba lớp điểm yếu thường gặp trong mã C/C++~\cite{mitre2024top25}:
+\begin{itemize}
+\item \textbf{\cwe{78} (chèn lệnh hệ điều hành):} dữ liệu do bên ngoài kiểm soát đi tới hàm thực thi lệnh như \texttt{system} hoặc \texttt{execl}.
+\item \textbf{\cwe{134} (chuỗi định dạng không kiểm soát):} dữ liệu do bên ngoài kiểm soát được dùng làm tham số định dạng của hàm họ \texttt{printf}.
+\item \textbf{\cwe{121} (tràn bộ đệm trên ngăn xếp):} thao tác ghi vượt quá kích thước của bộ đệm cấp phát trên ngăn xếp.
+\end{itemize}
+Hai lớp đầu là điểm yếu dạng luồng dữ liệu bẩn (taint), có truy vấn path-problem tương ứng trong \codeql{}; lớp thứ ba phụ thuộc vào kích thước bộ đệm và điều kiện kiểm tra biên, chủ yếu được báo bởi truy vấn problem không kèm đường đi.\TODO{xác nhận lại bằng danh sách luật thực sự sinh cảnh báo trên Juliet.}
+
+\subsection{Mô hình ngôn ngữ nhỏ và QLoRA}
+Trong bài, mô hình ngôn ngữ nhỏ được hiểu là mô hình có tối đa vài tỷ tham số, chạy được trên một GPU phổ thông. LoRA~\cite{hu2022lora} tinh chỉnh mô hình bằng cách học các ma trận cập nhật hạng thấp cho một số ma trận trọng số, trong khi giữ nguyên trọng số gốc. QLoRA~\cite{dettmers2023qlora} lưu thêm trọng số gốc ở định dạng 4-bit NormalFloat (NF4), giúp giảm bộ nhớ cần cho quá trình tinh chỉnh.
+
+% =====================================================================
+\section{Nghiên cứu liên quan}
+\label{sec:related}
+
+\subsection{Giảm cảnh báo sai bằng học máy}
+Kharkar và cộng sự huấn luyện mô hình Transformer để nhận diện cảnh báo sai của các bộ kiểm tra tham chiếu null và rò rỉ tài nguyên~\cite{kharkar2022learning}. Kang và cộng sự xem xét lại các bộ phát hiện cảnh báo sai dựa trên học máy và nhận thấy rò rỉ dữ liệu cùng trùng lặp dữ liệu trong quy trình thực nghiệm dẫn tới kết quả lạc quan quá mức; nhóm tác giả cũng đưa ra hướng dẫn đánh giá các bộ phát hiện này~\cite{kang2022detecting}. Nghiên cứu này áp dụng các hướng dẫn đó khi chia dữ liệu (Mục~\ref{sec:setup}).
+
+\subsection{LLM hỗ trợ rà soát cảnh báo}
+LLM4SA đưa cho LLM các đoạn mã được trích bằng cách duyệt phụ thuộc chương trình và được đánh giá trên Juliet cùng các dự án C/C++ thực tế~\cite{wen2024llm4sa}. LLift kết hợp công cụ phân tích tĩnh với LLM cho lỗi dùng biến trước khi khởi tạo trong nhân Linux~\cite{li2024llift}. LLM4FPM trích ngữ cảnh ở mức dòng bằng đồ thị thuộc tính mã mở rộng và dùng một mô hình mở 32B~\cite{chen2024llm4fpm}. ZeroFalse bổ sung cho cảnh báo \codeql{} các vết luồng dữ liệu và tri thức riêng theo CWE trước khi để LLM phán xử~\cite{iranmanesh2025zerofalse}. LLM4PFA dùng tác tử LLM để suy luận tính khả thi của đường đi~\cite{du2025llm4pfa}, và Du và cộng sự đánh giá việc giảm cảnh báo sai bằng LLM trên mã nguồn công nghiệp~\cite{du2026industry}. Klieber và cộng sự bổ sung các kỹ thuật giảm lỗi, chẳng hạn kiểm tra tính nhất quán qua nhiều lần chạy, cho việc phán xử bằng LLM~\cite{klieber2026adjudicate}. IRIS dùng LLM suy ra đặc tả taint cho \codeql{} trên dự án Java~\cite{li2025iris}. Li và cộng sự lập luận rằng lời giải thích của LLM tự nó không chứng minh được một lỗi được báo là không thể xảy ra, và thay vào đó dùng LLM để cung cấp ngữ cảnh cho một công cụ phân tích đúng đắn (sound)~\cite{li2026evident}. So với các nghiên cứu trên, bài báo này tập trung vào một SLM chạy cục bộ và đo tác động của tinh chỉnh khi giữ cố định định dạng đầu vào.\TODO{bổ sung 1--2 câu về điểm khác biệt sau khi khảo sát xong.}
+
+\subsection{Mô hình ngôn ngữ cho phát hiện lỗ hổng}
+Phát hiện lỗ hổng ở cấp hàm bằng mô hình ngôn ngữ cho mã nguồn vẫn còn khó trên dữ liệu sát thực tế: trên PrimeVul, các mô hình đạt điểm cao ở bộ dữ liệu trước đó chỉ cho F1 thấp~\cite{ding2025primevul}. Một số nghiên cứu gần đây huấn luyện mô hình nhỏ suy luận về lỗ hổng bằng học tăng cường~\cite{weyssow2025r2vul,simoni2025grpo}. Các nghiên cứu này phân loại hàm; ngược lại, bài báo này phân loại cảnh báo đã được công cụ phân tích tĩnh khoanh vùng.
+
+% =====================================================================
+\section{Phương pháp}
+\label{sec:approach}
+
+\input{figures/pipeline.tex}
+
+\subsection{Tầng 1: sinh cảnh báo}
+Chúng tôi tạo cơ sở dữ liệu \codeql{} cho mã nguồn mục tiêu và chạy bộ truy vấn C/C++ \texttt{cpp-security-and-quality}. Chỉ giữ các cảnh báo có luật được gắn CWE thuộc một trong ba nhóm: chèn lệnh (\cwe{78}), chuỗi định dạng (\cwe{134}) và tràn bộ đệm (\cwe{119}, \cwe{120}, \cwe{121}, \cwe{122}, \cwe{131}, \cwe{787}, \cwe{805}). Mỗi cảnh báo được chuyển thành một bản ghi gồm mã luật, thông điệp, vị trí và đường đi dữ liệu nếu có (Phụ lục~\ref{app:schema}).
+
+\subsection{Dựng ngữ cảnh}
+Với mỗi cảnh báo, chúng tôi trích (i) hàm chứa vị trí cảnh báo, xác định bằng bộ phân tích cú pháp C/C++, và (ii) các bước của đường đi dữ liệu, mỗi bước gồm tệp, số dòng và mã trên dòng đó. Dòng cảnh báo được đánh dấu bằng chú thích \texttt{/* ALERT */}. Để mô hình không dựa vào dấu hiệu đặc thù của bộ dữ liệu, toàn bộ chú thích bị xoá và các định danh chứa chuỗi \texttt{bad}, \texttt{good}, \texttt{CWE}, \texttt{G2B} hoặc \texttt{B2G} được đổi tên (Mục~\ref{sec:setup}). Đầu vào dài hơn \tbd{} token được cắt quanh dòng cảnh báo.\TODO{chốt ngân sách token.}
+
+\subsection{Tầng 2: xác minh bằng SLM}
+SLM nhận một prompt (Phụ lục~\ref{app:prompt}) gồm CWE, tiêu chí riêng theo CWE để xác định cảnh báo thật, thông điệp của luật, đường đi dữ liệu và hàm chứa cảnh báo. Mô hình được yêu cầu trả lời bằng một từ, \texttt{REAL} hoặc \texttt{FALSE}. Thay vì phân tích văn bản sinh ra, chúng tôi đọc xác suất của hai token trả lời tại vị trí đầu ra đầu tiên và tính điểm
+\begin{equation}
+s = \frac{P(\texttt{REAL})}{P(\texttt{REAL}) + P(\texttt{FALSE})}.
+\end{equation}
+Cảnh báo được giữ nếu $s \geq \tau$. Kết quả được báo cáo với $\tau = 0{,}5$ và với $\tau_{95}$, ngưỡng lớn nhất giữ recall từ 95\% trở lên trên tập validation. Nếu pipeline gặp lỗi với một cảnh báo (ví dụ không phân tích được cú pháp hàm), cảnh báo đó được giữ lại để lỗi xử lý không che mất lỗi thật.
+
+\subsection{Tinh chỉnh QLoRA}
+Với cấu hình \CfgD{}, \model{} được tinh chỉnh bằng QLoRA trên tập huấn luyện, dùng cùng prompt với \CfgB{} và lấy câu trả lời một từ làm đích. Hàm mất mát chỉ tính trên token trả lời. Siêu tham số ban đầu gồm hạng $r=16$, $\alpha=32$, lượng tử hoá 4-bit NF4, tốc độ học \tbd{}, \tbd{} epoch và độ dài chuỗi tối đa \tbd{}; siêu tham số được chọn trên tập validation.\TODO{cách cân bằng lớp khi huấn luyện; siêu tham số cuối cùng; thư viện (Unsloth/PEFT) và phiên bản.}
+
+% =====================================================================
+\section{Thiết lập thực nghiệm}
+\label{sec:setup}
+
+\subsection{Xây dựng bộ dữ liệu}
+Chúng tôi dùng phần C/C++ của Juliet~1.3, gồm 64.099 test case thuộc 118 CWE~\cite{boland2012juliet,black2018juliet13}. Mỗi test case cài đặt điểm yếu trong các hàm có tên chứa \texttt{bad} và cung cấp phiên bản đã sửa trong các hàm có tên chứa \texttt{good} (ví dụ \texttt{goodG2B} dùng nguồn dữ liệu an toàn với cùng sink). Chúng tôi chọn thư mục test case của \cwe{78}, \cwe{134} và \cwe{121}, loại các tệp chỉ dành cho Windows, và tạo cơ sở dữ liệu \codeql{} bằng cách biên dịch từng tệp.
+
+\textbf{Gán nhãn.} Cảnh báo được gán nhãn \emph{thật} nếu nằm trong hàm có tên chứa \texttt{bad} và luật của nó thuộc nhóm CWE của test case. Cảnh báo được gán nhãn \emph{sai} nếu nằm trong hàm có tên chứa \texttt{good} và luật thuộc nhóm đó. Cảnh báo ở vị trí khác (ví dụ tệp hỗ trợ hoặc hàm \texttt{main}) và cảnh báo có luật thuộc nhóm CWE khác bị loại. Cảnh báo trùng (cùng tệp, dòng và luật) được gộp. Chúng tôi kiểm tra thủ công một mẫu phân tầng gồm \DataManualChecked{} cảnh báo; nhãn heuristic trùng với nhãn thủ công ở \DataManualAgree{} trường hợp.\TODO{báo cáo các trường hợp không khớp và cách xử lý.}
+
+\textbf{Ẩn danh hoá.} Định danh và chú thích trong Juliet làm lộ nhãn (ví dụ \texttt{/* FLAW */} hoặc hàm tên \texttt{\ldots\_bad}). Vì vậy, bước ẩn danh hoá ở Mục~\ref{sec:approach} được áp dụng trước khi mô hình tiếp cận mã nguồn.
+
+\textbf{Chia tập.} Các test case có cùng nguồn và sink nhưng khác luồng điều khiển hoặc luồng dữ liệu (biến thể luồng) rất giống nhau. Để giảm rò rỉ, mọi cảnh báo thuộc cùng một biến thể chức năng (một tổ hợp nguồn/sink trong một CWE) được xếp vào cùng một tập, theo tỷ lệ 70/10/20 cho train/validation/test trong từng nhóm CWE. Bảng~\ref{tab:dataset} tóm tắt bộ dữ liệu.
+
+\input{tables/dataset.tex}
+
+\textbf{Cảnh báo từ mã thực tế (Test~2).} Để kiểm tra kết quả trên mã tổng hợp có giữ được trên mã thật hay không, chúng tôi xây dựng tập kiểm thử thứ hai từ Big-Vul, bộ dữ liệu các hàm C/C++ gắn với commit vá CVE từ 348 dự án GitHub~\cite{fan2020bigvul}. Chúng tôi chọn các hàm có CWE thuộc ba nhóm của đề tài, chọn \NumRealProjects{} dự án, checkout commit cha của mỗi commit vá (phiên bản còn lỗi) và chạy cùng bộ truy vấn \codeql{}. Do commit cũ thường khó build, cơ sở dữ liệu được tạo ở chế độ không cần build~\cite{githubbuildfree2025}. Cảnh báo được gán nhãn \emph{thật} nếu nằm trên dòng bị bản vá sửa trong hàm được đánh dấu có lỗ hổng, và \emph{sai} nếu nằm trong hàm không bị bản vá thay đổi; cảnh báo nằm trong hàm có lỗ hổng nhưng không trùng dòng bị sửa thì bị loại. Nhãn tự động suy ra từ commit vá được biết là có nhiễu~\cite{croft2023dataquality,ding2025primevul}, vì vậy mọi cảnh báo trong tập này đều được kiểm tra thủ công. Test~2 chỉ dùng để đánh giá: prompt, siêu tham số và ngưỡng đều được chốt trên tập validation của Juliet. \TODO{tên dự án, commit, số cảnh báo trước/sau kiểm tra tay, mức độ đồng thuận.}
+
+\subsection{Các cấu hình}
+Bảng~\ref{tab:configs} liệt kê các cấu hình. \CfgA{} giữ mọi cảnh báo, đại diện cho \codeql{} khi dùng đơn lẻ. \CfgB{} và \CfgD{} dùng cùng đầu vào và prompt, nên khác biệt giữa hai cấu hình phản ánh tác động của tinh chỉnh.
+
+\input{tables/configs.tex}
+
+\subsection{Độ đo}
+Cảnh báo thật được coi là lớp dương. Gọi TP là cảnh báo thật được giữ, FN là cảnh báo thật bị lọc, FP là cảnh báo sai được giữ và TN là cảnh báo sai bị lọc. Chúng tôi báo cáo recall $=\mathrm{TP}/(\mathrm{TP}+\mathrm{FN})$, precision $=\mathrm{TP}/(\mathrm{TP}+\mathrm{FP})$, F1, số cảnh báo thật bị bỏ sót (FN), và tỷ lệ giảm cảnh báo sai
+\begin{equation}
+\FPRR = \frac{\mathrm{TN}}{\mathrm{TN}+\mathrm{FP}},
+\end{equation}
+tức tỷ lệ cảnh báo sai được pipeline loại bỏ. Do số lượng hai lớp có thể chênh lệch, chúng tôi báo cáo thêm hệ số tương quan Matthews (MCC) và diện tích dưới đường precision--recall (AUPRC) tính từ $s$. Theo định nghĩa, \CfgA{} có recall 100\% và $\FPRR$ bằng 0\%. Với \CfgD{}, kết quả là trung bình trên \NumSeeds{} seed tinh chỉnh; khoảng tin cậy 95\% được ước lượng bằng bootstrap (1.000 lần lấy mẫu lại), và phép kiểm định McNemar được dùng để so sánh cặp giữa \CfgB{} và \CfgD{}. Độ trễ và bộ nhớ GPU tối đa được đo trên từng cảnh báo.
+
+\subsection{Cài đặt}
+\TODO{Phiên bản \codeql{} CLI và query pack; GPU (ví dụ Colab T4, 16\,GB); phiên bản Python và thư viện; seed; tổng thời gian huấn luyện.}
+
+% =====================================================================
+\section{Kết quả}
+\label{sec:results}
+
+\input{tables/main_results.tex}
+
+\subsection{RQ1: Xác minh zero-shot}
+Bảng~\ref{tab:main} trình bày kết quả trên tập kiểm thử. Với $\tau = 0{,}5$, \CfgB{} giữ lại \ResBRecall\% cảnh báo thật và loại \ResBFPRR\% cảnh báo sai, bỏ sót \ResBMissed{} cảnh báo thật.\TODO{Diễn giải: mô hình zero-shot có thiên về một câu trả lời không? So sánh với $\tau_{95}$.}
+
+\subsection{RQ2: Tác động của tinh chỉnh QLoRA}
+\CfgD{} giữ lại \ResDRecall\% cảnh báo thật và loại \ResDFPRR\% cảnh báo sai (kiểm định McNemar so với \CfgB{}: $p=\McNemarBD$).\TODO{Mô tả thay đổi so với \CfgB{} kèm khoảng tin cậy; chỉ dùng từ ``cải thiện'' khi khác biệt có ý nghĩa thống kê. Bảng~\ref{tab:percwe} cho khác biệt theo từng CWE.}
+
+\input{tables/per_cwe.tex}
+
+\subsection{RQ3: Chi phí và cảnh báo từ dự án thực tế}
+Bảng~\ref{tab:cost} trình bày độ trễ và bộ nhớ. Bảng~\ref{tab:real} trình bày kết quả trên Test~2. Trên các cảnh báo từ mã thật, \CfgD{} giữ lại \ResDRecallReal\% cảnh báo thật và loại \ResDFPRRReal\% cảnh báo sai.\TODO{So sánh với Test~1 và thảo luận khoảng cách; do Test~2 nhỏ, cần diễn giải theo khoảng tin cậy thay vì giá trị điểm.}
+
+\input{tables/cost.tex}
+\input{tables/real_results.tex}
+
+% =====================================================================
+\section{Thảo luận}
+\label{sec:discussion}
+
+\subsection{Phân tích lỗi}
+\TODO{Hai trường hợp SLM lọc đúng cảnh báo sai (ví dụ dữ liệu là hằng số hoặc có kiểm tra độ dài trước khi sao chép) và một trường hợp SLM sai (ví dụ điều kiện kiểm tra nằm ở tệp khác hoặc phụ thuộc biến toàn cục). Kèm trích đoạn mã ngắn.}
+
+\subsection{Các yếu tố ảnh hưởng đến độ tin cậy}
+\textbf{Tính hợp lệ nội tại.} Nhãn được suy ra từ tên hàm của Juliet; cách làm này có thể gán sai nhãn cho cảnh báo trong hàm phụ trợ hoặc trong hàm \texttt{good} vẫn còn điểm yếu. Việc kiểm tra thủ công một mẫu giúp ước lượng sai số này. Bước ẩn danh hoá có thể còn sót dấu hiệu khác, như hằng chuỗi khác nhau giữa biến thể good và bad. Prompt và ngưỡng chỉ được điều chỉnh trên tập validation.
+
+\textbf{Nhiễm dữ liệu.} Juliet được công bố từ năm 2010, nên mô hình tiền huấn luyện có thể đã gặp mã của bộ này. Ẩn danh hoá giảm nhưng không loại bỏ rủi ro đó; kết quả trên cảnh báo thực tế là một phép kiểm tra bổ sung.
+
+\textbf{Tính hợp lệ bên ngoài.} Chương trình Juliet nhỏ và mang tính tổng hợp. Test~2 bổ sung mã thật nhưng có kích thước nhỏ, chỉ gồm \NumRealProjects{} dự án, và cơ sở dữ liệu được tạo không qua biên dịch, điều này có thể làm thay đổi tập cảnh báo mà \codeql{} báo ra. Mã thực tế có luồng dữ liệu dài hơn, macro và phụ thuộc giữa các tệp mà ngữ cảnh cấp hàm không bao quát được. Nghiên cứu chỉ xét ba nhóm CWE, một công cụ phân tích tĩnh và một kích thước mô hình, nên kết luận có thể không áp dụng cho bối cảnh khác.
+
+\textbf{Tính hợp lệ cấu trúc.} Đối tượng đánh giá là cảnh báo, không phải lỗ hổng: recall của pipeline không thể vượt recall của \codeql{}, và các lỗi mà \codeql{} không báo nằm ngoài phạm vi nghiên cứu. Quyết định của SLM không chứng minh được một cảnh báo là không khả thi~\cite{li2026evident}; vì vậy bài báo báo cáo thêm điểm vận hành $\tau_{95}$, ưu tiên recall.
+
+% =====================================================================
+\section{Kết luận}
+\label{sec:conclusion}
+\TODO{Tóm tắt câu trả lời cho RQ1--RQ3 trong 4--6 câu, không nhắc lại toàn bộ số liệu.}
+
+Hướng phát triển gồm: truy xuất các cảnh báo tương tự đã gán nhãn làm ví dụ trong prompt, mở rộng ngữ cảnh ra ngoài hàm chứa cảnh báo, hiệu chỉnh ngưỡng quyết định để giới hạn số cảnh báo thật bị bỏ sót, và xây dựng bộ dữ liệu cảnh báo có nhãn từ dự án thực tế dựa trên các commit vá lỗ hổng.
+
+\section*{Dữ liệu và mã nguồn}
+\TODO{Link kho mã gồm script, bộ dữ liệu cảnh báo, prompt, tệp cấu hình và dự đoán thô.}
+
+% =====================================================================
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\appendices
+\section{Prompt}
+\label{app:prompt}
+Prompt được giữ bằng tiếng Anh, giống hệt khi chạy thực nghiệm.
+\input{appendix/prompt.tex}
+
+\section{Bản ghi cảnh báo}
+\label{app:schema}
+\TODO{Mô tả ngắn các trường của một bản ghi cảnh báo (xem schema/alert.schema.json trong kho mã).}
+
+\end{document}

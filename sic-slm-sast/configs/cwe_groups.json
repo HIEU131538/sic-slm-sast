@@ -1,0 +1,6 @@
+{
+  "_note": "Nhom CWE cua de tai. 'rule_cwes': so CWE trong tag external/cwe/cwe-N cua luat CodeQL duoc xep vao nhom. 'juliet_prefix': tien to ten file test case Juliet.",
+  "CWE-78":  {"short": "cmd", "macro": "Cmd", "juliet_prefix": "CWE78",  "rule_cwes": [78]},
+  "CWE-134": {"short": "fmt", "macro": "Fmt", "juliet_prefix": "CWE134", "rule_cwes": [134]},
+  "CWE-121": {"short": "buf", "macro": "Buf", "juliet_prefix": "CWE121", "rule_cwes": [119, 120, 121, 122, 131, 787, 805]}
+}

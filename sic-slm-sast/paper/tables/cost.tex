@@ -1,0 +1,15 @@
+\begin{table}[t]
+\centering
+\caption{\EnVi{Inference cost per alert}{Chi phí suy luận trên mỗi cảnh báo}}
+\label{tab:cost}
+\footnotesize
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\EnVi{Config.}{Cấu hình} & \EnVi{Latency (ms, mean)}{Độ trễ (ms, trung bình)} & \EnVi{Peak VRAM (GB)}{VRAM tối đa (GB)} \\ \midrule
+\CfgB & \ResBLat & \ResBVRAM \\
+\CfgD & \ResDLat & \ResDVRAM \\
+\bottomrule
+\end{tabular}
+\\[2pt]
+\parbox{\columnwidth}{\scriptsize \TODO{\EnVi{GPU model, batch size, max input tokens}{Loại GPU, batch size, số token đầu vào tối đa}}}
+\end{table}
