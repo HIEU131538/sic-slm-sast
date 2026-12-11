@@ -5,7 +5,7 @@
 #   codeql database create db --language=c-cpp --source-root="$JULIET" \
 #     --command="bash data/build_juliet.sh $JULIET [thu_muc_con ...]"
 #
-#   - Khong truyen thu_muc_con: build ca 3 CWE cua de tai.
+#   - Khong truyen thu_muc_con: build ca 4 CWE cua de tai (v1.2: them CWE-122).
 #   - Chay thu (pilot): truyen 1 thu muc con, vd  testcases/CWE78_OS_Command_Injection/s01
 #
 # Bien dich TUNG file .c/.cpp (khong link), bo qua file chi danh cho Windows (ten co "w32"),
@@ -21,6 +21,7 @@ else
     "testcases/CWE78_OS_Command_Injection"
     "testcases/CWE134_Uncontrolled_Format_String"
     "testcases/CWE121_Stack_Based_Buffer_Overflow"
+    "testcases/CWE122_Heap_Based_Buffer_Overflow"
   )
 fi
 : > build_errors.log

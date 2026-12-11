@@ -1,12 +1,13 @@
 % Prompt dung chung cho B va D (giu nguyen tieng Anh o ca hai ban bai bao).
 \begin{lstlisting}[style=prompt]
 [system]
-You are a security code reviewer. You check alerts produced by the
-CodeQL static analyzer for C/C++ code.
+You are a security code reviewer. You check alerts produced by static
+analyzers (CodeQL or Flawfinder) for C/C++ code.
 
 [user]
 Weakness: {cwe_id} - {cwe_name}
 The alert is real only if: {cwe_criterion}
+Analyzer: {tool_name}
 Analyzer rule: {rule_id}
 Analyzer message: {message}
 
@@ -31,4 +32,6 @@ Answer with exactly one word: REAL or FALSE.
 \item \cwe{78}: \textit{data that reaches the command-execution call can be controlled by an external source (network, file, environment, console) and is not restricted to a safe set of values.}
 \item \cwe{134}: \textit{the format-string argument of a printf-family call can be controlled by an external source.}
 \item \cwe{121}: \textit{a write to a stack-allocated buffer can exceed the size of that buffer.}
+\item \cwe{122}: \textit{a write to a heap-allocated buffer (malloc/new) can exceed the size of that buffer.}
 \end{itemize}
+\noindent\EnVi{\texttt{\{tool\_name\}} is ``CodeQL (data-flow analysis)'' or ``Flawfinder (pattern matching, no data-flow analysis)''.}{\texttt{\{tool\_name\}} là ``CodeQL (data-flow analysis)'' hoặc ``Flawfinder (pattern matching, no data-flow analysis)''.}

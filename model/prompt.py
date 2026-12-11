@@ -4,13 +4,15 @@ Moi lan sua noi dung prompt: tang PROMPT_VERSION va ghi vao docs/PROMPT_LOG.md.
 """
 from __future__ import annotations
 
-PROMPT_VERSION = "v1"
+PROMPT_VERSION = "v2"   # v2: them CWE-122, ghi ro cong cu (CodeQL / Flawfinder)
 ANSWER_REAL = "REAL"
 ANSWER_FALSE = "FALSE"
 ALERT_MARK = "/* ALERT */"
 
-SYSTEM = ("You are a security code reviewer. You check alerts produced by the "
-          "CodeQL static analyzer for C/C++ code.")
+SYSTEM = ("You are a security code reviewer. You check alerts produced by static "
+          "analyzers (CodeQL or Flawfinder) for C/C++ code.")
+
+TOOL_NAME = {"codeql": "CodeQL (data-flow analysis)", "flawfinder": "Flawfinder (pattern matching, no data-flow analysis)"}
 
 CWE_INFO = {
     "CWE-78": ("OS Command Injection",
@@ -20,6 +22,8 @@ CWE_INFO = {
                 "the format-string argument of a printf-family call can be controlled by an external source."),
     "CWE-121": ("Stack-based Buffer Overflow",
                 "a write to a stack-allocated buffer can exceed the size of that buffer."),
+    "CWE-122": ("Heap-based Buffer Overflow",
+                "a write to a heap-allocated buffer (malloc/new) can exceed the size of that buffer."),
 }
 
 QUESTION = ("Can the reported weakness occur at the marked line when the program runs? "
@@ -63,6 +67,7 @@ def build_messages(alert: dict, include_path: bool = True, radius: int | None = 
     user = (
         f"Weakness: {cwe} - {name}\n"
         f"The alert is real only if: {criterion}\n"
+        f"Analyzer: {TOOL_NAME.get(alert.get('tool', 'codeql'), alert.get('tool', 'codeql'))}\n"
         f"Analyzer rule: {alert['rule_id']}\n"
         f"Analyzer message: {alert['message']}\n\n"
         f"Data-flow path reported by the analyzer (source -> sink):\n{path_txt}\n\n"

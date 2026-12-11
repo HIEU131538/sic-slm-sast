@@ -11,3 +11,4 @@ statsmodels>=0.14
 matplotlib>=3.8
 gradio>=4.0
 pytest>=8.0
+flawfinder>=2.0.19     # cong cu thu 2 (v1.2): flawfinder --sarif

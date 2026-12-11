@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Alert record (v1.0) - mot dong trong file .jsonl = mot canh bao CodeQL",
+  "title": "Alert record (v1.1) - mot dong trong file .jsonl = mot canh bao (CodeQL hoac Flawfinder)",
   "type": "object",
   "required": [
     "schema_version",
@@ -23,11 +23,15 @@
   ],
   "properties": {
     "schema_version": {
-      "const": "1.0"
+      "enum": ["1.0", "1.1"]
+    },
+    "tool": {
+      "enum": ["codeql", "flawfinder"],
+      "description": "Cong cu sinh canh bao (v1.1). Ban ghi v1.0 khong co truong nay = codeql."
     },
     "alert_id": {
       "type": "string",
-      "description": "Vi du: cmd-000123 (cmd/fmt/buf + so thu tu 6 chu so)"
+      "description": "v1.1: <nhom>-<cq|ff>-<10 ky tu sha1(tool|file|dong|luat)>, vd cmd-cq-3fa2b9c01d. v1.0: cmd-000123"
     },
     "source": {
       "enum": [
@@ -47,7 +51,8 @@
       "enum": [
         "CWE-78",
         "CWE-134",
-        "CWE-121"
+        "CWE-121",
+        "CWE-122"
       ]
     },
     "functional_variant": {
@@ -145,6 +150,7 @@
     "label_source": {
       "enum": [
         "juliet-function-name",
+        "juliet-function-flaw-line",
         "bigvul-patch-heuristic",
         "manual"
       ]
