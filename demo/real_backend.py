@@ -40,6 +40,12 @@ def _load():
     return _M
 
 
+def fast() -> bool:
+    """True neu co GPU (du nhanh de cham ca B va D o tab 2)."""
+    import torch
+    return torch.cuda.is_available()
+
+
 def verify(alert: dict, config: str = "D") -> dict:
     import contextlib
 

@@ -171,8 +171,11 @@ def rerun(aid, cfg):
     if not a:
         return ""
     r = backend.verify(a, cfg)
-    return (f"**{cfg}** → score = **{r['score']:.3f}** ({r['verdict']} o nguong 0.5) · "
-            f"{r['latency_ms']} ms · nguon: {r['source']}")
+    rid = next((k for k, i in RUNS.items() if i["config"] == cfg), None)
+    t, dec = decide(rid, a["tool"], r["score"])
+    return (f"**{cfg} (cham truc tiep)** → score = **{r['score']:.3f}**, nguong tau_c = {t:.3f} → **{dec}** · "
+            f"{r['latency_ms'] / 1000:.1f} s · nguon: {r['source']}  \n"
+            f"_Diem co the lech nhe so voi bang 'Ket qua da luu' (bang luu diem cua lan chay dung cho paper)._")
 
 
 # ----------------------------------------------------------------------------- tab 2
@@ -180,11 +183,13 @@ def on_scan(code):
     alerts = backend.scan_code(code)
     d_run = next((r for r, i in RUNS.items() if i["config"] == "D"), None)
     rows, funcs = [], {}
+    with_b = getattr(backend, "fast", lambda: True)()     # CPU: bo B de nhanh gap doi
     for a in alerts:
-        rb = backend.verify(a, "B"); rd = backend.verify(a, "D")
+        rb = backend.verify(a, "B") if with_b else {"score": float("nan")}
+        rd = backend.verify(a, "D")
         tau = TAUS.get((d_run, "flawfinder"), 0.5) if d_run else 0.5
         rows.append([a["location"]["start_line"], a["cwe_group"], a["rule_id"], a["message"][:90],
-                     f"{rb['score']:.3f}", f"{rd['score']:.3f}", f"{tau:.3f}",
+                     ("-" if rb["score"] != rb["score"] else f"{rb['score']:.3f}"), f"{rd['score']:.3f}", f"{tau:.3f}",
                      "GIU (nghi la loi that)" if rd["score"] >= tau else "LOC (nghi la bao sai)"])
         funcs[str(a["location"]["start_line"])] = a["function_code"]
     note = (f"{len(alerts)} canh bao Flawfinder thuoc 4 nhom CWE cua de tai. Backend: **{BACKEND}**"
@@ -216,7 +221,7 @@ def build():
                 f_lab = gr.Dropdown(["Tat ca", "That (1)", "Sai (0)"], value="Tat ca", label="Nhan that")
                 f_ok = gr.Dropdown(["Tat ca", "D dung", "D sai"], value="Tat ca", label="Ket qua cua D")
             with gr.Row():
-                sel = gr.Dropdown([], label="alert_id", scale=3)
+                sel = gr.Dropdown([], label="alert_id (chon hoac go id roi Enter)", scale=3, allow_custom_value=True)
                 n_lbl = gr.Markdown()
                 b_rand = gr.Button("Ngau nhien", scale=1)
             info = gr.Markdown()
