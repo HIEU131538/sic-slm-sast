@@ -46,3 +46,6 @@ data/pilot/v12/
 # du lieu/ket qua gia de thu eval
 runs_fake/
 results_fake/
+
+# anh kiem tra tam thoi (xoa duoc)
+paper/preview/tmp_check/
