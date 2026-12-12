@@ -1,4 +1,4 @@
-"""Backend THAT cho demo (can GPU, vd Colab T4): Qwen2.5-Coder-1.5B + adapter QLoRA.
+"""Backend THAT cho demo: Qwen2.5-Coder-1.5B + adapter QLoRA. GPU (Colab T4) hoac CPU (laptop, cham hon).
 
   BACKEND=real ADAPTER=/content/drive/MyDrive/sic-slm-sast/checkpoints/Dfast-seed0/adapter python -m demo.app --share
 
@@ -22,10 +22,15 @@ def _load():
     from transformers import AutoModelForCausalLM, AutoTokenizer
     name = os.environ.get("MODEL", "Qwen/Qwen2.5-Coder-1.5B-Instruct")
     tok = AutoTokenizer.from_pretrained(name)
+    # co GPU: FP16 tren GPU; khong co GPU (laptop): FP32 tren CPU (~6 GB RAM, vai giay/canh bao)
+    cuda = torch.cuda.is_available()
+    dt = torch.float16 if cuda else torch.float32
+    kw = {"device_map": "auto"} if cuda else {}
     try:
-        model = AutoModelForCausalLM.from_pretrained(name, dtype=torch.float16, device_map="auto")
+        model = AutoModelForCausalLM.from_pretrained(name, dtype=dt, **kw)
     except TypeError:
-        model = AutoModelForCausalLM.from_pretrained(name, torch_dtype=torch.float16, device_map="auto")
+        model = AutoModelForCausalLM.from_pretrained(name, torch_dtype=dt, **kw)
+    print(f"[demo] mo hinh tren {'GPU' if cuda else 'CPU'} ({dt}), adapter: {os.environ.get('ADAPTER') or 'khong'}")
     adapter = os.environ.get("ADAPTER")
     if adapter:
         from peft import PeftModel

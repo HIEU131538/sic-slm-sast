@@ -11,6 +11,13 @@ python -m demo.app          # mở http://127.0.0.1:7860
 - Tab 2: dán mã C → Flawfinder quét thật → điểm **giả** (mock), chỉ để minh hoạ giao diện.
 - Tab 3: bảng `results/summary.md` + biểu đồ.
 
+**Laptop, mô hình thật trên CPU (dự phòng khi không có GPU):** cần khoảng 6–8 GB RAM trống; mỗi cảnh báo mất vài giây.
+```bash
+pip install torch --index-url https://download.pytorch.org/whl/cpu
+pip install transformers peft accelerate gradio flawfinder tree-sitter tree-sitter-c tree-sitter-cpp
+BACKEND=real ADAPTER=<thư mục adapter đã giải nén> python -m demo.app
+```
+
 **Colab GPU, mô hình thật (tab 2 có điểm thật):** ô cuối của `notebooks/colab_D_train.ipynb`:
 ```bash
 BACKEND=real ADAPTER=<thư mục adapter D> python -m demo.app --share   # in ra link *.gradio.live
