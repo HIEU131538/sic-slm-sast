@@ -6,13 +6,13 @@
 \begin{tabular}{@{}lp{0.70\columnwidth}@{}}
 \toprule
 \EnVi{ID}{Mã} & \EnVi{Description}{Mô tả} \\ \midrule
-\CfgA   & \EnVi{\codeql{} only; every alert is kept.}{Chỉ \codeql{}; giữ mọi cảnh báo.} \\
-\CfgB   & \EnVi{\codeql{} + \model{} (zero-shot), input: enclosing function, alert message, data-flow path.}
-                {\codeql{} + \model{} (zero-shot), đầu vào: hàm chứa cảnh báo, thông điệp cảnh báo, đường đi dữ liệu.} \\
+\CfgA   & \EnVi{Analyzer only (\codeql{} or Flawfinder); every alert is kept.}{Chỉ công cụ (\codeql{} hoặc Flawfinder); giữ mọi cảnh báo.} \\
+\CfgB   & \EnVi{Analyzer + \model{} (zero-shot), input: analyzer name, enclosing function, alert message, data-flow path (if any).}
+                {Công cụ + \model{} (zero-shot), đầu vào: tên công cụ, hàm chứa cảnh báo, thông điệp cảnh báo, đường đi dữ liệu (nếu có).} \\
 \CfgD   & \EnVi{Same input and prompt as \CfgB{}; the SLM is fine-tuned with QLoRA on the training split.}
                 {Cùng đầu vào và prompt như \CfgB{}; SLM được tinh chỉnh bằng QLoRA trên tập huấn luyện.} \\
-\CfgBnp & \EnVi{Optional ablation: \CfgB{} without the data-flow path.}
-                {Thí nghiệm phụ (tuỳ chọn): \CfgB{} nhưng bỏ đường đi dữ liệu.} \\
+\CfgBnp & \EnVi{Ablation: \CfgB{} without the data-flow path (\codeql{} alerts only).}
+                {Thí nghiệm phụ: \CfgB{} nhưng bỏ đường đi dữ liệu (chỉ cảnh báo \codeql{}).} \\
 \bottomrule
 \end{tabular}
 \end{table}

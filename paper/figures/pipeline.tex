@@ -11,7 +11,7 @@
   lbl/.style={font=\scriptsize\itshape, text=black!65}
 ]
 \node[data] (src) {\EnVi{C/C++ source code}{Mã nguồn C/C++}};
-\node[box, right=of src] (cq) {\codeql\\\EnVi{database + queries}{CSDL + truy vấn}};
+\node[box, right=of src] (cq) {\codeql{} / Flawfinder\\\EnVi{SARIF alerts}{cảnh báo SARIF}};
 \node[data, right=of cq] (alerts) {\EnVi{Alerts (SARIF)}{Cảnh báo (SARIF)}\\\EnVi{+ data-flow path}{+ đường đi dữ liệu}};
 \node[box, right=of alerts] (ctx) {\EnVi{Context builder}{Bộ dựng ngữ cảnh}\\\scriptsize\EnVi{function, path, anonymization}{hàm, đường đi, ẩn danh hoá}};
 \node[box, right=of ctx, fill=black!8] (slm) {\EnVi{SLM verifier}{Bộ xác minh SLM}\\\scriptsize\EnVi{zero-shot / QLoRA}{zero-shot / QLoRA}};

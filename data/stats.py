@@ -86,7 +86,8 @@ def main(argv=None):
     reasons = excluded(a.data_dir)
     m["DataExcluded"] = sum(reasons.values())
     for r, n in reasons.items():
-        m["DataExcl" + r.replace("_", "").capitalize()] = n
+        name = {"w32": "windows"}.get(r, r)            # ten macro LaTeX khong duoc chua chu so
+        m["DataExcl" + "".join(ch for ch in name.replace("_", "").capitalize() if ch.isalpha())] = n
     checked, agree = manual(a.manual, rows)
     m["DataManualChecked"] = checked
     m["DataManualAgree"] = agree
