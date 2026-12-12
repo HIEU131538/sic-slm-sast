@@ -9,10 +9,13 @@
 \EnVi{Group}{Nhóm} & \EnVi{Alerts}{Cảnh báo} & \EnVi{Real}{Thật} & \EnVi{False}{Sai} & \EnVi{Var.}{Biến thể} & Train & Val & Test \\ \midrule
 \cwe{78}  & \DataCmdAlerts & \DataCmdReal & \DataCmdFalse & \DataCmdGroups & \DataCmdTrain & \DataCmdVal & \DataCmdTest \\
 \cwe{134} & \DataFmtAlerts & \DataFmtReal & \DataFmtFalse & \DataFmtGroups & \DataFmtTrain & \DataFmtVal & \DataFmtTest \\
-\cwe{121} & \DataBufAlerts & \DataBufReal & \DataBufFalse & \DataBufGroups & \DataBufTrain & \DataBufVal & \DataBufTest \\ \midrule
+\cwe{121} & \DataBufAlerts & \DataBufReal & \DataBufFalse & \DataBufGroups & \DataBufTrain & \DataBufVal & \DataBufTest \\
+\cwe{122} & \DataHeapAlerts & \DataHeapReal & \DataHeapFalse & \DataHeapGroups & \DataHeapTrain & \DataHeapVal & \DataHeapTest \\ \midrule
+CodeQL & \DataCqAlerts & \DataCqReal & \DataCqFalse & -- & \DataCqTrain & \DataCqVal & \DataCqTest \\
+Flawfinder & \DataFfAlerts & \DataFfReal & \DataFfFalse & -- & \DataFfTrain & \DataFfVal & \DataFfTest \\ \midrule
 \EnVi{Total}{Tổng} & \DataAllAlerts & \DataAllReal & \DataAllFalse & \DataAllGroups & \DataAllTrain & \DataAllVal & \DataAllTest \\
 \bottomrule
 \end{tabular}
 \\[2pt]
-\parbox{\columnwidth}{\scriptsize \EnVi{Var.: number of functional variants (source/sink combinations). Splits are made at the level of functional variants.}{Biến thể: số biến thể chức năng (tổ hợp nguồn/đích). Việc chia tập được thực hiện theo biến thể chức năng.}}
+\parbox{\columnwidth}{\scriptsize \EnVi{Var.: number of functional variants (source/sink combinations). Splits are made at the level of variant families; stack (CWE-121) and heap (CWE-122) variants with the same source/sink pattern share a family.}{Biến thể: số biến thể chức năng (tổ hợp nguồn/đích). Việc chia tập thực hiện theo họ biến thể; biến thể stack (CWE-121) và heap (CWE-122) cùng mẫu nguồn/đích thuộc cùng một họ.}}
 \end{table}

@@ -1,13 +1,17 @@
 \begin{table}[t]
 \centering
-\caption{\EnVi{Results per CWE group (\%, $\tau=0.5$)}{Kết quả theo từng nhóm CWE (\%, $\tau=0.5$)}}
+\caption{\EnVi{Results per CWE group and analyzer (\%). $\tau_c$: conformal threshold ($\alpha=0.05$) from the validation split. FPRR is undefined for CWE-78 (no false alerts).}{Kết quả theo nhóm CWE và công cụ (\%). $\tau_c$: ngưỡng conformal ($\alpha=0{,}05$) từ tập validation. FPRR không xác định với CWE-78 (không có cảnh báo sai).}}
 \label{tab:percwe}
 \footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}llccccc@{}}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lllccccc@{}}
 \toprule
-CWE & \EnVi{Cfg.}{CH} & Recall & Prec. & F1 & FPRR & \EnVi{Missed}{Bỏ sót} \\ \midrule
+& & & \multicolumn{2}{c}{$\tau=0.5$} & \multicolumn{3}{c}{$\tau_c$} \\
+\cmidrule(lr){4-5}\cmidrule(lr){6-8}
+CWE & \EnVi{Tool}{CC} & \EnVi{Cfg.}{CH} & Recall & FPRR & Recall & FPRR & \EnVi{Missed}{Bỏ sót} \\ \midrule
 \rawinput{generated/table_per_cwe.tex}
 \bottomrule
 \end{tabular}
+\\[2pt]
+\parbox{\columnwidth}{\scriptsize CQ = CodeQL, FF = Flawfinder.}
 \end{table}

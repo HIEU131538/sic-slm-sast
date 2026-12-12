@@ -216,7 +216,7 @@ def convert(sarif_path: Path, root: Path, source: str = "juliet-1.3", flaw_windo
             tc_group = PREFIX_TO_GROUP.get(tc["prefix"])
             if tc_group not in rgroups:
                 excluded.append({**row, "reason": "off_target"}); continue
-            if not path.exists():
+            if not path.is_file():
                 excluded.append({**row, "reason": "file_missing"}); continue
 
             fn = find_enclosing_function(str(path), line)
@@ -243,7 +243,7 @@ def convert(sarif_path: Path, root: Path, source: str = "juliet-1.3", flaw_windo
                     suri, sline, _ = loc_of(tl["location"])
                     spath = uri_to_path(suri, root)
                     code = ""
-                    if spath.exists():
+                    if spath.is_file():
                         lines = cache.stripped_lines(spath)
                         if 1 <= sline <= len(lines):
                             code = anon(lines[sline - 1]).strip()

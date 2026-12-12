@@ -1,20 +1,27 @@
 \begin{table*}[t]
 \centering
-\caption{\EnVi{Results on the Juliet test split (\NumTest{} alerts: \NumTestReal{} real, \NumTestFalse{} false). Recall, Prec., F1 and FPRR in \%. Values for \CfgD{} are means over \NumSeeds{} seeds; brackets show 95\% bootstrap confidence intervals.}
-               {Kết quả trên tập kiểm thử Juliet (\NumTest{} cảnh báo: \NumTestReal{} thật, \NumTestFalse{} sai). Recall, Prec., F1 và FPRR tính theo \%. Giá trị của \CfgD{} là trung bình trên \NumSeeds{} seed; trong ngoặc là khoảng tin cậy bootstrap 95\%.}}
+\caption{\EnVi{Results on the Juliet test split, reported separately for each analyzer (CodeQL: \NumTestCq{} alerts, \NumTestCqReal{} real / \NumTestCqFalse{} false; Flawfinder: \NumTestFf{} alerts, \NumTestFfReal{} real / \NumTestFfFalse{} false). All values except MCC and AUPRC in \%. Brackets: 95\% bootstrap confidence intervals, resampling variant families. $\tau_{c}$: class-conditional conformal threshold ($\alpha=0.05$) calibrated on the validation split per analyzer.}
+               {Kết quả trên tập kiểm thử Juliet, tách theo công cụ (CodeQL: \NumTestCq{} cảnh báo, \NumTestCqReal{} thật / \NumTestCqFalse{} sai; Flawfinder: \NumTestFf{} cảnh báo, \NumTestFfReal{} thật / \NumTestFfFalse{} sai). Các giá trị trừ MCC và AUPRC tính theo \%. Trong ngoặc: khoảng tin cậy bootstrap 95\%, lấy mẫu lại theo họ biến thể. $\tau_{c}$: ngưỡng conformal theo lớp ($\alpha=0{,}05$) hiệu chỉnh trên tập validation cho từng công cụ.}}
 \label{tab:main}
 \footnotesize
-\begin{tabular}{@{}lccccccccc@{}}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}llcccccccc@{}}
 \toprule
-& \multicolumn{6}{c}{\EnVi{Decision threshold $\tau=0.5$}{Ngưỡng quyết định $\tau=0.5$}} & \multicolumn{2}{c}{$\tau_{95}$\textsuperscript{\dag}} & \\
-\cmidrule(lr){2-7}\cmidrule(lr){8-9}
-\EnVi{Config.}{Cấu hình} & Recall & Prec. & F1 & FPRR & \EnVi{Missed}{Bỏ sót} & MCC & Recall & FPRR & AUPRC \\ \midrule
-\CfgA & \ResARecall & \ResAPrec & \ResAFOne & \ResAFPRR & \ResAMissed & \ResAMCC & -- & -- & -- \\
-\CfgB & \ResBRecall\ \ResBRecallCI & \ResBPrec & \ResBFOne & \ResBFPRR\ \ResBFPRRCI & \ResBMissed & \ResBMCC & \ResBRecalltau & \ResBFPRRtau & \ResBAUPRC \\
-\CfgD & \ResDRecall\ \ResDRecallCI & \ResDPrec & \ResDFOne & \ResDFPRR\ \ResDFPRRCI & \ResDMissed & \ResDMCC & \ResDRecalltau & \ResDFPRRtau & \ResDAUPRC \\
+& & \multicolumn{5}{c}{$\tau=0.5$} & \multicolumn{2}{c}{$\tau_{c}$ ($\alpha=0.05$)} & \\
+\cmidrule(lr){3-7}\cmidrule(lr){8-9}
+\EnVi{Analyzer}{Công cụ} & \EnVi{Config.}{Cấu hình} & Recall & Prec. & F1 & FPRR & MCC & Recall & FPRR & AUPRC \\ \midrule
+\multirow{4}{*}{CodeQL}
+ & \CfgA   & \ResACqRecall & \ResACqPrec & \ResACqFOne & \ResACqFPRR & \ResACqMCC & -- & -- & -- \\
+ & \CfgB   & \ResBCqRecall & \ResBCqPrec & \ResBCqFOne & \ResBCqFPRR & \ResBCqMCC & \ResBCqRecalltau & \ResBCqFPRRtau\ \ResBCqFPRRtauCI & \ResBCqAUPRC \\
+ & \CfgBnp & \ResBnpCqRecall & \ResBnpCqPrec & \ResBnpCqFOne & \ResBnpCqFPRR & \ResBnpCqMCC & \ResBnpCqRecalltau & \ResBnpCqFPRRtau\ \ResBnpCqFPRRtauCI & \ResBnpCqAUPRC \\
+ & \CfgD   & \ResDCqRecall & \ResDCqPrec & \ResDCqFOne & \ResDCqFPRR & \ResDCqMCC & \ResDCqRecalltau & \ResDCqFPRRtau\ \ResDCqFPRRtauCI & \ResDCqAUPRC \\ \midrule
+\multirow{3}{*}{Flawfinder}
+ & \CfgA   & \ResAFfRecall & \ResAFfPrec & \ResAFfFOne & \ResAFfFPRR & \ResAFfMCC & -- & -- & -- \\
+ & \CfgB   & \ResBFfRecall & \ResBFfPrec & \ResBFfFOne & \ResBFfFPRR & \ResBFfMCC & \ResBFfRecalltau & \ResBFfFPRRtau\ \ResBFfFPRRtauCI & \ResBFfAUPRC \\
+ & \CfgD   & \ResDFfRecall & \ResDFfPrec & \ResDFfFOne & \ResDFfFPRR & \ResDFfMCC & \ResDFfRecalltau & \ResDFfFPRRtau\ \ResDFfFPRRtauCI & \ResDFfAUPRC \\
 \bottomrule
 \end{tabular}
 \\[2pt]
-\parbox{\textwidth}{\scriptsize \dag~\EnVi{$\tau_{95}$ is the largest threshold that keeps recall $\geq 95\%$ on the validation split; it is then applied unchanged to the test split.}
-{$\tau_{95}$ là ngưỡng lớn nhất giữ recall $\geq 95\%$ trên tập validation; sau đó được áp dụng nguyên vẹn cho tập kiểm thử.}}
+\parbox{\textwidth}{\scriptsize \EnVi{\CfgBnp{} (no data-flow path) is evaluated on CodeQL alerts only, because Flawfinder alerts never carry a path. \CfgD{}: mean over \NumSeeds{} seed(s).}
+{\CfgBnp{} (không có đường đi dữ liệu) chỉ đánh giá trên cảnh báo CodeQL vì cảnh báo Flawfinder không có đường đi. \CfgD{}: trung bình trên \NumSeeds{} seed.}}
 \end{table*}

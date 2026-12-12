@@ -51,6 +51,24 @@ def encode(tok, alert, include_path, max_len):
     return {"input_ids": p_ids + a_ids, "labels": [-100] * len(p_ids) + a_ids}
 
 
+def stratified(rows, n: int, seed: int):
+    """Lay toi da n canh bao, chia deu cho moi o (cwe_group, tool, label). O thieu -> lay het.
+    Dung cho che do train nhanh (--max-train) va tap val nho de tinh eval_loss (--max-val)."""
+    from collections import defaultdict
+    cells = defaultdict(list)
+    for r in rows:
+        cells[(r["cwe_group"], r.get("tool", "codeql"), r["label"])].append(r)
+    rng = random.Random(seed)
+    quota = -(-n // len(cells))
+    out = []
+    for k in sorted(cells):
+        c = sorted(cells[k], key=lambda r: r["alert_id"])
+        rng.shuffle(c)
+        out += c[:quota]
+    rng.shuffle(out)
+    return out[:n]
+
+
 class ListDataset:
     def __init__(self, items): self.items = items
     def __len__(self): return len(self.items)
@@ -83,6 +101,9 @@ def main(argv=None):
     ap.add_argument("--no-quant", action="store_true", help="bo 4-bit (de kiem tra tren CPU)")
     ap.add_argument("--max-steps", type=int, default=-1)
     ap.add_argument("--limit", type=int, default=None)
+    ap.add_argument("--max-train", type=int, default=None,
+                    help="che do nhanh: lay mau phan tang N canh bao train (thay cho balance trong config)")
+    ap.add_argument("--max-val", type=int, default=None, help="lay mau phan tang N canh bao val de tinh eval_loss")
     a = ap.parse_args(argv)
 
     import torch
@@ -98,8 +119,14 @@ def main(argv=None):
     tok = AutoTokenizer.from_pretrained(model_name)
     pad_id = tok.pad_token_id if tok.pad_token_id is not None else tok.eos_token_id
 
-    train_rows = balance(load_rows(a.train, a.limit), cfg.get("balance", "none"), a.seed)
+    train_rows = load_rows(a.train, a.limit)
+    if a.max_train:
+        train_rows = stratified(train_rows, a.max_train, a.seed)
+    else:
+        train_rows = balance(train_rows, cfg.get("balance", "none"), a.seed)
     val_rows = load_rows(a.val, a.limit)
+    if a.max_val:
+        val_rows = stratified(val_rows, a.max_val, a.seed)
     inc = cfg.get("include_path", True); L = cfg["max_seq_len"]
     train_ds = ListDataset([encode(tok, r, inc, L) for r in train_rows])
     val_ds = ListDataset([encode(tok, r, inc, L) for r in val_rows])
@@ -157,6 +184,8 @@ def main(argv=None):
     tok.save_pretrained(str(a.out / "adapter"))
     meta = {"model": model_name, "seed": a.seed, "prompt_version": PROMPT_VERSION, "config": cfg,
             "n_train": len(train_ds), "n_val": len(val_ds), "use_4bit": use_4bit,
+            "max_train": a.max_train, "max_val": a.max_val,
+            "train_alert_ids": [r["alert_id"] for r in train_rows],
             "seconds": round(time.time() - t0, 1), "log_history": trainer.state.log_history,
             "best_checkpoint": trainer.state.best_model_checkpoint}
     (a.out / "train_meta.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False, default=str))

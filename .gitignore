@@ -37,3 +37,12 @@ paper/main_*.pdf
 .vscode/
 .idea/
 .env
+
+# file pilot cu (s01, truoc v1.2) - khong dung nua
+data/pilot/alerts_cwe*.jsonl
+data/pilot/excluded_cwe*.csv
+data/pilot/v12/
+
+# du lieu/ket qua gia de thu eval
+runs_fake/
+results_fake/

@@ -50,12 +50,14 @@ def load_model(name: str, dtype: str, adapter: str | None):
     return tok, model
 
 
-def read_alerts(paths: list[Path], split: str | None, limit: int | None):
+def read_alerts(paths: list[Path], split: str | None, limit: int | None, tool: str | None = None):
     rows = []
     for p in paths:
         for line in p.open():
             r = json.loads(line)
             if split and r.get("split") != split:
+                continue
+            if tool and r.get("tool", "codeql") != tool:
                 continue
             rows.append(r)
     return rows[:limit] if limit else rows
@@ -73,6 +75,10 @@ def main(argv=None):
     ap.add_argument("--max-input-tokens", type=int, default=3072)
     ap.add_argument("--dtype", default="fp16", choices=["fp16", "bf16", "fp32"])
     ap.add_argument("--limit", type=int, default=None)
+    ap.add_argument("--tool", default=None, choices=["codeql", "flawfinder"],
+                    help="chi chay canh bao cua 1 cong cu (vd Bnp chi co y nghia voi codeql)")
+    ap.add_argument("--resume", action="store_true",
+                    help="file runs/<run_id>.jsonl da co -> bo qua alert da chay, ghi tiep (khi Colab bi ngat)")
     ap.add_argument("--out-dir", type=Path, default=Path("runs"))
     a = ap.parse_args(argv)
     if a.config == "D" and not a.adapter:
@@ -81,21 +87,35 @@ def main(argv=None):
     import torch
     random.seed(a.seed); torch.manual_seed(a.seed)
 
-    alerts = read_alerts(a.alerts, a.split, a.limit)
+    alerts = read_alerts(a.alerts, a.split, a.limit, a.tool)
+    a.out_dir.mkdir(parents=True, exist_ok=True)
+    out_path = a.out_dir / f"{a.run_id}.jsonl"
+    done = set()
+    if a.resume and out_path.exists():
+        for line in out_path.open():
+            try:
+                done.add(json.loads(line)["alert_id"])
+            except (json.JSONDecodeError, KeyError):
+                pass                                     # dong cuoi bi cat do ngat giua chung
+        alerts = [al for al in alerts if al["alert_id"] not in done]
+        print(f"--resume: da co {len(done)} du doan, con {len(alerts)}")
+    elif out_path.exists():
+        print(f"[canh bao] {out_path} da ton tai -> ghi de (dung --resume de chay tiep)")
     print(f"{len(alerts)} canh bao, cau hinh {a.config}, prompt {PROMPT_VERSION}")
     tok, model = load_model(a.model, a.dtype, a.adapter)
     rid, fid = answer_token_ids(tok)
     device = next(model.parameters()).device
     include_path = a.config != "Bnp"
 
-    a.out_dir.mkdir(parents=True, exist_ok=True)
-    out_path = a.out_dir / f"{a.run_id}.jsonl"
     n_trunc = n_fail = 0
     lengths = []
     if torch.cuda.is_available():
         torch.cuda.reset_peak_memory_stats()
     t_start = time.time()
-    with out_path.open("w") as fout, torch.inference_mode():
+    if done:                                             # bo dong cuoi hong (neu co) truoc khi ghi tiep
+        good = [l for l in out_path.open() if l.strip().endswith("}")]
+        out_path.write_text("".join(good))
+    with out_path.open("a" if done else "w") as fout, torch.inference_mode():
         for i, al in enumerate(alerts, 1):
             rec = {"schema_version": "1.0", "alert_id": al["alert_id"], "config": a.config,
                    "run_id": a.run_id, "seed": a.seed, "split": al.get("split", "val")}
@@ -122,6 +142,8 @@ def main(argv=None):
             rec["vram_peak_gb"] = (round(torch.cuda.max_memory_allocated() / 1e9, 2)
                                    if torch.cuda.is_available() else None)
             fout.write(json.dumps(rec, ensure_ascii=False) + "\n")
+            if i % 200 == 0:
+                fout.flush()
             if i % 50 == 0 or i == len(alerts):
                 print(f"  {i}/{len(alerts)}  ({time.time()-t_start:.0f}s)", flush=True)
 
@@ -129,7 +151,7 @@ def main(argv=None):
         "run_id": a.run_id, "config": a.config, "model": a.model, "adapter": a.adapter,
         "prompt_version": PROMPT_VERSION, "include_path": include_path, "dtype": a.dtype,
         "seed": a.seed, "max_input_tokens": a.max_input_tokens, "alerts_files": [str(p) for p in a.alerts],
-        "split_filter": a.split, "n": len(alerts), "n_truncated": n_trunc, "n_failed": n_fail,
+        "split_filter": a.split, "tool_filter": a.tool, "resumed_from": len(done), "n": len(alerts), "n_truncated": n_trunc, "n_failed": n_fail,
         "answer_token_ids": [rid, fid],
         "prompt_tokens": {"max": max(lengths, default=0),
                           "p95": sorted(lengths)[int(0.95 * (len(lengths) - 1))] if lengths else 0},

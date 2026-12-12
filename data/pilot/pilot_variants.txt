@@ -1,0 +1,12 @@
+CWE-121	CWE805_char_alloca_ncpy
+CWE-121	CWE805_char_declare_ncpy
+CWE-121	CWE806_char_alloca_ncpy
+CWE-121	CWE806_char_declare_ncpy
+CWE-122	c_CWE805_char_ncpy
+CWE-122	c_CWE806_char_ncpy
+CWE-122	cpp_CWE805_char_ncpy
+CWE-122	cpp_CWE806_char_ncpy
+CWE-134	char_console_fprintf
+CWE-134	char_console_printf
+CWE-78	char_environment_popen
+CWE-78	char_environment_system

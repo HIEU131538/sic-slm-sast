@@ -1,0 +1,26 @@
+# Cau hinh D "nhanh" cho bao cao 13/12 (1 seed, ~3k canh bao train, 1 epoch, T4 ~30-40 phut).
+# Dung kem: --max-train 3000 --max-val 300. Ket qua la SO BO; ban chinh thuc dung qlora_v1.yaml.
+model: Qwen/Qwen2.5-Coder-1.5B-Instruct
+include_path: true
+max_seq_len: 2048           # cat bot code ham qua dai de nhanh hon (prompt.py tu cat va ghi n_truncated)
+balance: none               # da lay mau phan tang bang --max-train
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.05
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+train:
+  epochs: 1
+  learning_rate: 2.0e-4
+  per_device_batch_size: 4
+  grad_accum: 4             # batch hieu dung = 16 -> ~190 buoc
+  warmup_ratio: 0.05
+  scheduler: cosine
+  weight_decay: 0.0
+  eval_every_steps: 50
+  logging_steps: 10
+quant:
+  load_in_4bit: true
+  quant_type: nf4
+  double_quant: true
+  compute_dtype: float16

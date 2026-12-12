@@ -72,3 +72,10 @@ Vai trò của hai công cụ:
 ## 7. Paper cần sửa (Hiếu)
 
 Abstract, mục Phương pháp (giai đoạn 1 có 2 công cụ), mục Dữ liệu (4 CWE, quy tắc nhãn), bảng dataset và per-CWE (thêm cột công cụ), phần Threats to validity (mục 6 ở trên).
+
+
+## 8. Chia tập (bổ sung 12/12)
+- Đơn vị chia: **họ biến thể**. CWE-121 và CWE-122 chung 1 pool (biến thể stack/heap cùng mẫu nguồn/đích thì cùng họ).
+- Phân tầng theo "họ có cảnh báo sai của CodeQL" để val/test chắc chắn có loại này.
+- Họ chứa biến thể pilot luôn vào train.
+- Chi tiết: docstring `data/split.py`. Việc mới của từng bạn: `CAP_NHAT_BAN1_v1.2.md`, `CAP_NHAT_BAN2_v1.2.md`.
