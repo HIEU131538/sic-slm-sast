@@ -1,11 +1,23 @@
-% FILE TU DONG SINH boi eval/evaluate.py (Ban 2). KHONG SUA TAY.
-% Moi dong: CWE & Cau hinh & Recall & Prec & F1 & FPRR & Missed \\
-\cwe{78}  & \CfgA & \tbd & \tbd & \tbd & \tbd & \tbd \\
-          & \CfgB & \tbd & \tbd & \tbd & \tbd & \tbd \\
-          & \CfgD & \tbd & \tbd & \tbd & \tbd & \tbd \\ \midrule
-\cwe{134} & \CfgA & \tbd & \tbd & \tbd & \tbd & \tbd \\
-          & \CfgB & \tbd & \tbd & \tbd & \tbd & \tbd \\
-          & \CfgD & \tbd & \tbd & \tbd & \tbd & \tbd \\ \midrule
-\cwe{121} & \CfgA & \tbd & \tbd & \tbd & \tbd & \tbd \\
-          & \CfgB & \tbd & \tbd & \tbd & \tbd & \tbd \\
-          & \CfgD & \tbd & \tbd & \tbd & \tbd & \tbd \\
+% FILE TU DONG SINH boi eval/evaluate.py. KHONG SUA TAY.
+% CWE & Cong cu & Cau hinh & Recall@0.5 & FPRR@0.5 & Recall@tau & FPRR@tau & Bo sot@tau \\
+\cwe{78} & CQ & \CfgA & 100.0 & -- & -- & -- & -- \\
+ &  & \CfgB & 0.0 & -- & 100.0 & -- & 0 \\
+ &  & \CfgD & 100.0 & -- & 100.0 & -- & 0 \\ \midrule
+\cwe{134} & CQ & \CfgA & 100.0 & 0.0 & -- & -- & -- \\
+ &  & \CfgB & 0.0 & 100.0 & 97.2 & 20.0 & 17 \\
+ &  & \CfgD & 99.7 & 100.0 & 99.7 & 100.0 & 2 \\
+ & FF & \CfgA & 100.0 & 0.0 & -- & -- & -- \\
+ &  & \CfgB & 0.0 & 100.0 & 84.7 & 9.0 & 66 \\
+ &  & \CfgD & 100.0 & 16.0 & 99.1 & 16.5 & 4 \\ \midrule
+\cwe{121} & CQ & \CfgA & 100.0 & 0.0 & -- & -- & -- \\
+ &  & \CfgB & 0.0 & 100.0 & 88.5 & 0.0 & 33 \\
+ &  & \CfgD & 86.8 & 98.4 & 89.6 & 95.2 & 30 \\
+ & FF & \CfgA & 100.0 & 0.0 & -- & -- & -- \\
+ &  & \CfgB & 0.0 & 100.0 & 74.6 & 28.9 & 159 \\
+ &  & \CfgD & 93.6 & 72.1 & 90.7 & 74.3 & 58 \\ \midrule
+\cwe{122} & CQ & \CfgA & 100.0 & 0.0 & -- & -- & -- \\
+ &  & \CfgB & 0.0 & 100.0 & 87.9 & 0.0 & 26 \\
+ &  & \CfgD & 82.2 & 98.4 & 88.3 & 87.3 & 25 \\
+ & FF & \CfgA & 100.0 & 0.0 & -- & -- & -- \\
+ &  & \CfgB & 0.0 & 100.0 & 96.7 & 3.4 & 23 \\
+ &  & \CfgD & 95.8 & 71.5 & 94.5 & 72.6 & 38 \\

@@ -97,7 +97,7 @@ def block(rows, tau_by_tool, n_boot, with_ci=True):
     p05 = preds(rows, None, 0.5)
     m = compute(y, p05, s)
     out.update({k: m[k] for k in ("n", "tp", "fp", "tn", "fn", "recall", "precision", "f1", "fprr",
-                                  "missed", "mcc", "auprc")})
+                                  "missed", "mcc", "auprc", "auroc")})
     out["n_real"] = int(y.sum()); out["n_false"] = int((1 - y).sum())
     out["parse_fail"] = sum(1 for r in rows if not r["parse_ok"] or r["score"] is None)
     pc = {}
@@ -114,7 +114,7 @@ def block(rows, tau_by_tool, n_boot, with_ci=True):
                 lo, hi = bootstrap_ci(fam, lambda idx, pr=pr, met=met: compute(y[idx], pr[idx])[met],
                                       n_boot=n_boot)
                 out[f"{met}_{name}_ci_lo"] = lo; out[f"{met}_{name}_ci_hi"] = hi
-    return out, p05
+    return out, p05, pc[0.05]
 
 
 def main(argv=None):
@@ -131,8 +131,8 @@ def main(argv=None):
     alerts = load_alerts(a.alerts_dir)
     runs = load_runs(a.runs_dir, alerts)
     a.out.mkdir(parents=True, exist_ok=True)
-    order = sorted(runs, key=lambda k: ("A B Bnp D".split().index(runs[k]["config"])
-                                        if runs[k]["config"] in ("A", "B", "Bnp", "D") else 9, k))
+    order = sorted(runs, key=lambda k: ("A B Bnp D D-nostatic".split().index(runs[k]["config"])
+                                        if runs[k]["config"] in ("A", "B", "Bnp", "D", "D-nostatic") else 9, k))
     summary, per_cwe, keep05 = [], [], {}
     taus_all = {}
     for rid in order:
@@ -144,17 +144,25 @@ def main(argv=None):
             sub = test if tool == "all" else [r for r in test if r["tool"] == tool]
             if not sub or (tool == "all" and len({r["tool"] for r in sub}) < 2):
                 continue
-            m, p05 = block(sub, taus, a.n_boot, with_ci=cfg != "A")
-            keep05[(rid, tool)] = {r["id"]: (int(p) == r["label"]) for r, p in zip(sub, p05)}
+            m, p05, pc05 = block(sub, taus, a.n_boot, with_ci=cfg != "A")
+            # McNemar so sanh o nguong conformal (alpha=0.05): o tau=0.5 mo hinh zero-shot
+            # thuong tra loi mot lop nen so sanh khong co nghia
+            keep05[(rid, tool)] = {r["id"]: (int(p) == r["label"]) for r, p in zip(sub, pc05)}
             row = {"run_id": rid, "config": cfg, "tool": tool,
                    "tau_a05": taus.get((tool, 0.05)) if tool != "all" else None,
                    "tau_a10": taus.get((tool, 0.10)) if tool != "all" else None, **m}
+            # recall tren CHINH val o nguong conformal: kiem tra do phu tren tap hieu chinh vs test
+            vsub = [r for r in rows if r["split"] == "val" and (tool == "all" or r["tool"] == tool)]
+            if vsub and cfg != "A":
+                yv = np.array([r["label"] for r in vsub])
+                pv = preds(vsub, {t: taus.get((t, 0.05)) for t in TOOLS})
+                row["recall_a05_val"] = compute(yv, pv)["recall"]
             summary.append(row)
             for g in GROUPS:
                 sg = [r for r in sub if r["group"] == g]
                 if not sg or tool == "all":
                     continue
-                mg, _ = block(sg, taus, a.n_boot, with_ci=False)
+                mg, _, _ = block(sg, taus, a.n_boot, with_ci=False)
                 per_cwe.append({"run_id": rid, "config": cfg, "tool": tool, "cwe_group": g, **mg})
 
     def write_csv(path, rows):
@@ -170,7 +178,7 @@ def main(argv=None):
     write_csv(a.out / "summary.csv", summary)
     write_csv(a.out / "per_cwe.csv", per_cwe)
 
-    # McNemar: B so voi moi run khac (khong phai A), tren canh bao chung, theo cong cu
+    # McNemar (o nguong conformal a=0.05): B so voi moi run khac (khong phai A), tren canh bao chung
     mc = []
     b_runs = [r for r in order if runs[r]["config"] == "B"]
     for b in b_runs:
@@ -197,14 +205,14 @@ def main(argv=None):
         if not rs:
             continue
         lines += [f"## {tool}", "",
-                  "| Run | n (that/sai) | Recall@0.5 | FPRR@0.5 | AUPRC | tau(a=.05) | Recall@tau | FPRR@tau [CI] | Bo sot@tau |",
-                  "|---|---|---|---|---|---|---|---|---|"]
+                  "| Run | n (that/sai) | Recall@0.5 | FPRR@0.5 | AUPRC | AUROC | tau(a=.05) | Recall@tau | FPRR@tau [CI] | Bo sot@tau |",
+                  "|---|---|---|---|---|---|---|---|---|---|"]
         for r in rs:
             ci = (f" [{fmt_pct(r.get('fprr_a05_ci_lo'))}, {fmt_pct(r.get('fprr_a05_ci_hi'))}]"
                   if r.get("fprr_a05_ci_lo") is not None else "")
             tau = "--" if r["tau_a05"] is None else f"{r['tau_a05']:.3f}"
             lines.append(f"| {r['run_id']} | {r['n']} ({r['n_real']}/{r['n_false']}) | {fmt_pct(r['recall'])} | "
-                         f"{fmt_pct(r['fprr'])} | {fmt3(r['auprc'])} | {tau} | {fmt_pct(r['recall_a05'])} | "
+                         f"{fmt_pct(r['fprr'])} | {fmt3(r['auprc'])} | {fmt3(r['auroc'])} | {tau} | {fmt_pct(r['recall_a05'])} | "
                          f"{fmt_pct(r['fprr_a05'])}{ci} | {r['missed_a05']} |")
         lines.append("")
     if per_cwe:
@@ -220,7 +228,7 @@ def main(argv=None):
                     lines.append(f"| {rid} | {tool} | " + " | ".join(cells) + " |")
         lines.append("")
     if mc:
-        lines += ["## McNemar (tau=0.5, dung/sai tung canh bao)", "", "| A | B | Cong cu | n | p |", "|---|---|---|---|---|"]
+        lines += ["## McNemar (nguong conformal alpha=0.05, dung/sai tung canh bao)", "", "| A | B | Cong cu | n | p |", "|---|---|---|---|---|"]
         lines += [f"| {m['a']} | {m['b']} | {m['tool']} | {m['n']} | "
                   f"{'<0.001' if m['p_value'] < 0.001 else format(m['p_value'], '.3f')} |" for m in mc]
     (a.out / "summary.md").write_text("\n".join(lines) + "\n")
@@ -234,7 +242,7 @@ def main(argv=None):
     print(f"\n-> {a.out}/summary.csv, per_cwe.csv, mcnemar.csv, summary.md, figures/")
 
 
-CFG_MACRO = {"A": "A", "B": "B", "Bnp": "Bnp", "D": "D"}
+CFG_MACRO = {"A": "A", "B": "B", "Bnp": "Bnp", "D": "D", "D-nostatic": "Dns"}
 TOOL_MACRO = {"all": "", "codeql": "Cq", "flawfinder": "Ff"}
 CFG_TEX = {"A": r"\CfgA", "B": r"\CfgB", "Bnp": r"\CfgBnp", "D": r"\CfgD"}
 
@@ -244,6 +252,11 @@ def _mean(rs, k):
     return sum(v) / len(v) if v else float("nan")
 
 
+def _prel(p: float) -> str:
+    """gia tri p kem dau quan he, dung trong toan: $p\\McNemarBD$ -> p<0.001 hoac p=0.005"""
+    return "<0.001" if p < 0.001 else f"={p:.3f}"
+
+
 def write_latex(paper: Path, summary, per_cwe, mc, runs):
     """paper/generated/results.tex (ten macro cu = 'all' + ban theo cong cu Cq/Ff) va table_per_cwe.tex.
     Nhieu run cung cau hinh (vd D 3 seed) -> lay trung binh; CI lay cua run dau (ghi chu trong file)."""
@@ -251,17 +264,19 @@ def write_latex(paper: Path, summary, per_cwe, mc, runs):
                                     else str(int(round(v))))
     L = ["% FILE TU DONG SINH boi eval/evaluate.py. KHONG SUA TAY.",
          "% Recalltau/FPRRtau = nguong conformal theo lop (alpha=0.05, chon tren val, theo tung cong cu)."]
-    for cfg in ("A", "B", "Bnp", "D"):
+    for cfg in ("A", "B", "Bnp", "D", "D-nostatic"):
         for tool, tm in TOOL_MACRO.items():
             rs = [r for r in summary if r["config"] == cfg and r["tool"] == tool]
             pre = f"Res{CFG_MACRO[cfg]}{tm}"
             vals = {"Recall": pct(_mean(rs, "recall")), "Prec": pct(_mean(rs, "precision")),
                     "FOne": pct(_mean(rs, "f1")), "FPRR": pct(_mean(rs, "fprr")),
                     "Missed": intg(_mean(rs, "missed")), "MCC": f3(_mean(rs, "mcc")),
-                    "AUPRC": f3(_mean(rs, "auprc")) if cfg != "A" else "--",
+                    "AUPRC": f3(_mean(rs, "auprc")),   # voi A = ty le canh bao that (muc nen)
+                    "AUROC": f3(_mean(rs, "auroc")) if cfg != "A" else "--",
                     "Recalltau": pct(_mean(rs, "recall_a05")) if cfg != "A" else "--",
                     "FPRRtau": pct(_mean(rs, "fprr_a05")) if cfg != "A" else "--",
-                    "Missedtau": intg(_mean(rs, "missed_a05")) if cfg != "A" else "--"}
+                    "Missedtau": intg(_mean(rs, "missed_a05")) if cfg != "A" else "--",
+                    "RecalltauVal": pct(_mean(rs, "recall_a05_val")) if cfg != "A" else "--"}
             for met, key in (("RecallCI", "recall_05"), ("FPRRCI", "fprr_05"),
                              ("RecalltauCI", "recall_a05"), ("FPRRtauCI", "fprr_a05")):
                 r0 = rs[0] if rs else {}
@@ -285,11 +300,15 @@ def write_latex(paper: Path, summary, per_cwe, mc, runs):
         L.append(f"\\newcommand{{\\NumTest{tm}False}}{{{r0.get('n_false', '--')}}}")
     bd = [m for m in mc if runs[m["a"]]["config"] == "B" and runs[m["b"]]["config"] == "D" and m["tool"] == "all"]
     pmax = max((m["p_value"] for m in bd), default=None)
-    L.append("\\newcommand{\\McNemarBD}{%s}" % ("--" if pmax is None else ("<0.001" if pmax < 0.001 else f"{pmax:.3f}")))
+    L.append("\\newcommand{\\McNemarBD}{%s}" % ("--" if pmax is None else _prel(pmax)))
     for tool, tm in (("codeql", "Cq"), ("flawfinder", "Ff")):
         x = [m["p_value"] for m in mc if runs[m["a"]]["config"] == "B" and runs[m["b"]]["config"] == "D"
              and m["tool"] == tool]
-        L.append("\\newcommand{\\McNemarBD%s}{%s}" % (tm, "--" if not x else ("<0.001" if max(x) < 0.001 else f"{max(x):.3f}")))
+        L.append("\\newcommand{\\McNemarBD%s}{%s}" % (tm, "--" if not x else _prel(max(x))))
+    for tool, tm in (("all", ""), ("codeql", "Cq")):
+        x = [m["p_value"] for m in mc if runs[m["a"]]["config"] == "B" and runs[m["b"]]["config"] == "Bnp"
+             and m["tool"] == tool]
+        L.append("\\newcommand{\\McNemarBBnp%s}{%s}" % (tm, "--" if not x else _prel(max(x))))
     L.append("\\newcommand{\\NumSeeds}{%d}" % len({r["run_id"] for r in summary if r["config"] == "D"}))
     # Big-Vul (Test 2): chua co -> \tbd
     for cfg in ("A", "B", "D"):

@@ -1,5 +1,290 @@
-% FILE TU DONG SINH boi eval/evaluate.py (Ban 2). KHONG SUA TAY.
-% Ban hien tai: placeholder.
+% FILE TU DONG SINH boi eval/evaluate.py. KHONG SUA TAY.
+% Recalltau/FPRRtau = nguong conformal theo lop (alpha=0.05, chon tren val, theo tung cong cu).
+\newcommand{\ResARecall}{100.0}
+\newcommand{\ResAPrec}{50.1}
+\newcommand{\ResAFOne}{66.8}
+\newcommand{\ResAFPRR}{0.0}
+\newcommand{\ResAMissed}{0}
+\newcommand{\ResAMCC}{--}
+\newcommand{\ResAAUPRC}{0.501}
+\newcommand{\ResAAUROC}{--}
+\newcommand{\ResARecalltau}{--}
+\newcommand{\ResAFPRRtau}{--}
+\newcommand{\ResAMissedtau}{--}
+\newcommand{\ResARecalltauVal}{--}
+\newcommand{\ResARecallCI}{}
+\newcommand{\ResAFPRRCI}{}
+\newcommand{\ResARecalltauCI}{}
+\newcommand{\ResAFPRRtauCI}{}
+\newcommand{\ResALat}{--}
+\newcommand{\ResAVRAM}{--}
+\newcommand{\ResACqRecall}{100.0}
+\newcommand{\ResACqPrec}{83.3}
+\newcommand{\ResACqFOne}{90.9}
+\newcommand{\ResACqFPRR}{0.0}
+\newcommand{\ResACqMissed}{0}
+\newcommand{\ResACqMCC}{--}
+\newcommand{\ResACqAUPRC}{0.833}
+\newcommand{\ResACqAUROC}{--}
+\newcommand{\ResACqRecalltau}{--}
+\newcommand{\ResACqFPRRtau}{--}
+\newcommand{\ResACqMissedtau}{--}
+\newcommand{\ResACqRecalltauVal}{--}
+\newcommand{\ResACqRecallCI}{}
+\newcommand{\ResACqFPRRCI}{}
+\newcommand{\ResACqRecalltauCI}{}
+\newcommand{\ResACqFPRRtauCI}{}
+\newcommand{\ResACqLat}{--}
+\newcommand{\ResACqVRAM}{--}
+\newcommand{\ResAFfRecall}{100.0}
+\newcommand{\ResAFfPrec}{38.3}
+\newcommand{\ResAFfFOne}{55.4}
+\newcommand{\ResAFfFPRR}{0.0}
+\newcommand{\ResAFfMissed}{0}
+\newcommand{\ResAFfMCC}{--}
+\newcommand{\ResAFfAUPRC}{0.383}
+\newcommand{\ResAFfAUROC}{--}
+\newcommand{\ResAFfRecalltau}{--}
+\newcommand{\ResAFfFPRRtau}{--}
+\newcommand{\ResAFfMissedtau}{--}
+\newcommand{\ResAFfRecalltauVal}{--}
+\newcommand{\ResAFfRecallCI}{}
+\newcommand{\ResAFfFPRRCI}{}
+\newcommand{\ResAFfRecalltauCI}{}
+\newcommand{\ResAFfFPRRtauCI}{}
+\newcommand{\ResAFfLat}{--}
+\newcommand{\ResAFfVRAM}{--}
+\newcommand{\ResBRecall}{0.0}
+\newcommand{\ResBPrec}{--}
+\newcommand{\ResBFOne}{--}
+\newcommand{\ResBFPRR}{100.0}
+\newcommand{\ResBMissed}{3103}
+\newcommand{\ResBMCC}{--}
+\newcommand{\ResBAUPRC}{0.511}
+\newcommand{\ResBAUROC}{0.481}
+\newcommand{\ResBRecalltau}{89.6}
+\newcommand{\ResBFPRRtau}{11.9}
+\newcommand{\ResBMissedtau}{324}
+\newcommand{\ResBRecalltauVal}{96.4}
+\newcommand{\ResBRecallCI}{{\scriptsize[0.0, 0.0]}}
+\newcommand{\ResBFPRRCI}{{\scriptsize[100.0, 100.0]}}
+\newcommand{\ResBRecalltauCI}{{\scriptsize[84.6, 94.0]}}
+\newcommand{\ResBFPRRtauCI}{{\scriptsize[6.8, 16.9]}}
+\newcommand{\ResBLat}{78}
+\newcommand{\ResBVRAM}{3.5}
+\newcommand{\ResBCqRecall}{0.0}
+\newcommand{\ResBCqPrec}{--}
+\newcommand{\ResBCqFOne}{--}
+\newcommand{\ResBCqFPRR}{100.0}
+\newcommand{\ResBCqMissed}{1355}
+\newcommand{\ResBCqMCC}{--}
+\newcommand{\ResBCqAUPRC}{0.773}
+\newcommand{\ResBCqAUROC}{0.328}
+\newcommand{\ResBCqRecalltau}{94.4}
+\newcommand{\ResBCqFPRRtau}{1.5}
+\newcommand{\ResBCqMissedtau}{76}
+\newcommand{\ResBCqRecalltauVal}{95.6}
+\newcommand{\ResBCqRecallCI}{{\scriptsize[0.0, 0.0]}}
+\newcommand{\ResBCqFPRRCI}{{\scriptsize[100.0, 100.0]}}
+\newcommand{\ResBCqRecalltauCI}{{\scriptsize[85.3, 99.4]}}
+\newcommand{\ResBCqFPRRtauCI}{{\scriptsize[0.0, 40.0]}}
+\newcommand{\ResBCqLat}{90}
+\newcommand{\ResBCqVRAM}{3.5}
+\newcommand{\ResBFfRecall}{0.0}
+\newcommand{\ResBFfPrec}{--}
+\newcommand{\ResBFfFOne}{--}
+\newcommand{\ResBFfFPRR}{100.0}
+\newcommand{\ResBFfMissed}{1748}
+\newcommand{\ResBFfMCC}{--}
+\newcommand{\ResBFfAUPRC}{0.427}
+\newcommand{\ResBFfAUROC}{0.523}
+\newcommand{\ResBFfRecalltau}{85.8}
+\newcommand{\ResBFfFPRRtau}{12.9}
+\newcommand{\ResBFfMissedtau}{248}
+\newcommand{\ResBFfRecalltauVal}{97.3}
+\newcommand{\ResBFfRecallCI}{{\scriptsize[0.0, 0.0]}}
+\newcommand{\ResBFfFPRRCI}{{\scriptsize[100.0, 100.0]}}
+\newcommand{\ResBFfRecalltauCI}{{\scriptsize[78.0, 92.4]}}
+\newcommand{\ResBFfFPRRtauCI}{{\scriptsize[7.0, 18.7]}}
+\newcommand{\ResBFfLat}{73}
+\newcommand{\ResBFfVRAM}{3.5}
+\newcommand{\ResBnpRecall}{--}
+\newcommand{\ResBnpPrec}{--}
+\newcommand{\ResBnpFOne}{--}
+\newcommand{\ResBnpFPRR}{--}
+\newcommand{\ResBnpMissed}{--}
+\newcommand{\ResBnpMCC}{--}
+\newcommand{\ResBnpAUPRC}{--}
+\newcommand{\ResBnpAUROC}{--}
+\newcommand{\ResBnpRecalltau}{--}
+\newcommand{\ResBnpFPRRtau}{--}
+\newcommand{\ResBnpMissedtau}{--}
+\newcommand{\ResBnpRecalltauVal}{--}
+\newcommand{\ResBnpRecallCI}{}
+\newcommand{\ResBnpFPRRCI}{}
+\newcommand{\ResBnpRecalltauCI}{}
+\newcommand{\ResBnpFPRRtauCI}{}
+\newcommand{\ResBnpLat}{--}
+\newcommand{\ResBnpVRAM}{--}
+\newcommand{\ResBnpCqRecall}{0.0}
+\newcommand{\ResBnpCqPrec}{--}
+\newcommand{\ResBnpCqFOne}{--}
+\newcommand{\ResBnpCqFPRR}{100.0}
+\newcommand{\ResBnpCqMissed}{1355}
+\newcommand{\ResBnpCqMCC}{--}
+\newcommand{\ResBnpCqAUPRC}{0.756}
+\newcommand{\ResBnpCqAUROC}{0.292}
+\newcommand{\ResBnpCqRecalltau}{91.7}
+\newcommand{\ResBnpCqFPRRtau}{6.6}
+\newcommand{\ResBnpCqMissedtau}{112}
+\newcommand{\ResBnpCqRecalltauVal}{95.3}
+\newcommand{\ResBnpCqRecallCI}{{\scriptsize[0.0, 0.0]}}
+\newcommand{\ResBnpCqFPRRCI}{{\scriptsize[100.0, 100.0]}}
+\newcommand{\ResBnpCqRecalltauCI}{{\scriptsize[81.7, 98.2]}}
+\newcommand{\ResBnpCqFPRRtauCI}{{\scriptsize[1.8, 100.0]}}
+\newcommand{\ResBnpCqLat}{82}
+\newcommand{\ResBnpCqVRAM}{3.4}
+\newcommand{\ResBnpFfRecall}{--}
+\newcommand{\ResBnpFfPrec}{--}
+\newcommand{\ResBnpFfFOne}{--}
+\newcommand{\ResBnpFfFPRR}{--}
+\newcommand{\ResBnpFfMissed}{--}
+\newcommand{\ResBnpFfMCC}{--}
+\newcommand{\ResBnpFfAUPRC}{--}
+\newcommand{\ResBnpFfAUROC}{--}
+\newcommand{\ResBnpFfRecalltau}{--}
+\newcommand{\ResBnpFfFPRRtau}{--}
+\newcommand{\ResBnpFfMissedtau}{--}
+\newcommand{\ResBnpFfRecalltauVal}{--}
+\newcommand{\ResBnpFfRecallCI}{}
+\newcommand{\ResBnpFfFPRRCI}{}
+\newcommand{\ResBnpFfRecalltauCI}{}
+\newcommand{\ResBnpFfFPRRtauCI}{}
+\newcommand{\ResBnpFfLat}{--}
+\newcommand{\ResBnpFfVRAM}{--}
+\newcommand{\ResDRecall}{95.3}
+\newcommand{\ResDPrec}{67.4}
+\newcommand{\ResDFOne}{78.9}
+\newcommand{\ResDFPRR}{53.7}
+\newcommand{\ResDMissed}{147}
+\newcommand{\ResDMCC}{0.539}
+\newcommand{\ResDAUPRC}{0.933}
+\newcommand{\ResDAUROC}{0.921}
+\newcommand{\ResDRecalltau}{94.9}
+\newcommand{\ResDFPRRtau}{54.1}
+\newcommand{\ResDMissedtau}{157}
+\newcommand{\ResDRecalltauVal}{95.2}
+\newcommand{\ResDRecallCI}{{\scriptsize[91.2, 98.8]}}
+\newcommand{\ResDFPRRCI}{{\scriptsize[31.4, 67.6]}}
+\newcommand{\ResDRecalltauCI}{{\scriptsize[91.7, 98.5]}}
+\newcommand{\ResDFPRRtauCI}{{\scriptsize[32.1, 67.7]}}
+\newcommand{\ResDLat}{82}
+\newcommand{\ResDVRAM}{3.5}
+\newcommand{\ResDCqRecall}{94.2}
+\newcommand{\ResDCqPrec}{99.7}
+\newcommand{\ResDCqFOne}{96.9}
+\newcommand{\ResDCqFPRR}{98.5}
+\newcommand{\ResDCqMissed}{78}
+\newcommand{\ResDCqMCC}{0.846}
+\newcommand{\ResDCqAUPRC}{0.998}
+\newcommand{\ResDCqAUROC}{0.991}
+\newcommand{\ResDCqRecalltau}{95.8}
+\newcommand{\ResDCqFPRRtau}{91.9}
+\newcommand{\ResDCqMissedtau}{57}
+\newcommand{\ResDCqRecalltauVal}{95.2}
+\newcommand{\ResDCqRecallCI}{{\scriptsize[85.6, 100.0]}}
+\newcommand{\ResDCqFPRRCI}{{\scriptsize[98.4, 100.0]}}
+\newcommand{\ResDCqRecalltauCI}{{\scriptsize[89.5, 100.0]}}
+\newcommand{\ResDCqFPRRtauCI}{{\scriptsize[91.4, 100.0]}}
+\newcommand{\ResDCqLat}{94}
+\newcommand{\ResDCqVRAM}{3.5}
+\newcommand{\ResDFfRecall}{96.1}
+\newcommand{\ResDFfPrec}{54.1}
+\newcommand{\ResDFfFOne}{69.2}
+\newcommand{\ResDFfFPRR}{49.4}
+\newcommand{\ResDFfMissed}{69}
+\newcommand{\ResDFfMCC}{0.473}
+\newcommand{\ResDFfAUPRC}{0.839}
+\newcommand{\ResDFfAUROC}{0.873}
+\newcommand{\ResDFfRecalltau}{94.3}
+\newcommand{\ResDFfFPRRtau}{50.5}
+\newcommand{\ResDFfMissedtau}{100}
+\newcommand{\ResDFfRecalltauVal}{95.1}
+\newcommand{\ResDFfRecallCI}{{\scriptsize[94.9, 97.8]}}
+\newcommand{\ResDFfFPRRCI}{{\scriptsize[31.2, 62.7]}}
+\newcommand{\ResDFfRecalltauCI}{{\scriptsize[91.3, 97.2]}}
+\newcommand{\ResDFfFPRRtauCI}{{\scriptsize[31.4, 63.7]}}
+\newcommand{\ResDFfLat}{77}
+\newcommand{\ResDFfVRAM}{3.5}
+\newcommand{\ResDnsRecall}{--}
+\newcommand{\ResDnsPrec}{--}
+\newcommand{\ResDnsFOne}{--}
+\newcommand{\ResDnsFPRR}{--}
+\newcommand{\ResDnsMissed}{--}
+\newcommand{\ResDnsMCC}{--}
+\newcommand{\ResDnsAUPRC}{--}
+\newcommand{\ResDnsAUROC}{--}
+\newcommand{\ResDnsRecalltau}{--}
+\newcommand{\ResDnsFPRRtau}{--}
+\newcommand{\ResDnsMissedtau}{--}
+\newcommand{\ResDnsRecalltauVal}{--}
+\newcommand{\ResDnsRecallCI}{}
+\newcommand{\ResDnsFPRRCI}{}
+\newcommand{\ResDnsRecalltauCI}{}
+\newcommand{\ResDnsFPRRtauCI}{}
+\newcommand{\ResDnsLat}{--}
+\newcommand{\ResDnsVRAM}{--}
+\newcommand{\ResDnsCqRecall}{--}
+\newcommand{\ResDnsCqPrec}{--}
+\newcommand{\ResDnsCqFOne}{--}
+\newcommand{\ResDnsCqFPRR}{--}
+\newcommand{\ResDnsCqMissed}{--}
+\newcommand{\ResDnsCqMCC}{--}
+\newcommand{\ResDnsCqAUPRC}{--}
+\newcommand{\ResDnsCqAUROC}{--}
+\newcommand{\ResDnsCqRecalltau}{--}
+\newcommand{\ResDnsCqFPRRtau}{--}
+\newcommand{\ResDnsCqMissedtau}{--}
+\newcommand{\ResDnsCqRecalltauVal}{--}
+\newcommand{\ResDnsCqRecallCI}{}
+\newcommand{\ResDnsCqFPRRCI}{}
+\newcommand{\ResDnsCqRecalltauCI}{}
+\newcommand{\ResDnsCqFPRRtauCI}{}
+\newcommand{\ResDnsCqLat}{--}
+\newcommand{\ResDnsCqVRAM}{--}
+\newcommand{\ResDnsFfRecall}{--}
+\newcommand{\ResDnsFfPrec}{--}
+\newcommand{\ResDnsFfFOne}{--}
+\newcommand{\ResDnsFfFPRR}{--}
+\newcommand{\ResDnsFfMissed}{--}
+\newcommand{\ResDnsFfMCC}{--}
+\newcommand{\ResDnsFfAUPRC}{--}
+\newcommand{\ResDnsFfAUROC}{--}
+\newcommand{\ResDnsFfRecalltau}{--}
+\newcommand{\ResDnsFfFPRRtau}{--}
+\newcommand{\ResDnsFfMissedtau}{--}
+\newcommand{\ResDnsFfRecalltauVal}{--}
+\newcommand{\ResDnsFfRecallCI}{}
+\newcommand{\ResDnsFfFPRRCI}{}
+\newcommand{\ResDnsFfRecalltauCI}{}
+\newcommand{\ResDnsFfFPRRtauCI}{}
+\newcommand{\ResDnsFfLat}{--}
+\newcommand{\ResDnsFfVRAM}{--}
+\newcommand{\NumTest}{6193}
+\newcommand{\NumTestReal}{3103}
+\newcommand{\NumTestFalse}{3090}
+\newcommand{\NumTestCq}{1627}
+\newcommand{\NumTestCqReal}{1355}
+\newcommand{\NumTestCqFalse}{272}
+\newcommand{\NumTestFf}{4566}
+\newcommand{\NumTestFfReal}{1748}
+\newcommand{\NumTestFfFalse}{2818}
+\newcommand{\McNemarBD}{<0.001}
+\newcommand{\McNemarBDCq}{<0.001}
+\newcommand{\McNemarBDFf}{<0.001}
+\newcommand{\McNemarBBnp}{--}
+\newcommand{\McNemarBBnpCq}{=0.005}
+\newcommand{\NumSeeds}{1}
 \newcommand{\ResARecallReal}{\tbd}
 \newcommand{\ResAPrecReal}{\tbd}
 \newcommand{\ResAFOneReal}{\tbd}
@@ -25,60 +310,3 @@
 \newcommand{\NumRealReal}{\tbd}
 \newcommand{\NumRealFalse}{\tbd}
 \newcommand{\NumRealProjects}{\tbd}
-\newcommand{\ResARecall}{\tbd}
-\newcommand{\ResAPrec}{\tbd}
-\newcommand{\ResAFOne}{\tbd}
-\newcommand{\ResAFPRR}{\tbd}
-\newcommand{\ResAMissed}{\tbd}
-\newcommand{\ResAMCC}{\tbd}
-\newcommand{\ResAAUPRC}{\tbd}
-\newcommand{\ResARecalltau}{\tbd}
-\newcommand{\ResAFPRRtau}{\tbd}
-\newcommand{\ResALat}{\tbd}
-\newcommand{\ResAVRAM}{\tbd}
-\newcommand{\ResARecallCI}{\tbd}
-\newcommand{\ResAFPRRCI}{\tbd}
-\newcommand{\ResBRecall}{\tbd}
-\newcommand{\ResBPrec}{\tbd}
-\newcommand{\ResBFOne}{\tbd}
-\newcommand{\ResBFPRR}{\tbd}
-\newcommand{\ResBMissed}{\tbd}
-\newcommand{\ResBMCC}{\tbd}
-\newcommand{\ResBAUPRC}{\tbd}
-\newcommand{\ResBRecalltau}{\tbd}
-\newcommand{\ResBFPRRtau}{\tbd}
-\newcommand{\ResBLat}{\tbd}
-\newcommand{\ResBVRAM}{\tbd}
-\newcommand{\ResBRecallCI}{\tbd}
-\newcommand{\ResBFPRRCI}{\tbd}
-\newcommand{\ResBnpRecall}{\tbd}
-\newcommand{\ResBnpPrec}{\tbd}
-\newcommand{\ResBnpFOne}{\tbd}
-\newcommand{\ResBnpFPRR}{\tbd}
-\newcommand{\ResBnpMissed}{\tbd}
-\newcommand{\ResBnpMCC}{\tbd}
-\newcommand{\ResBnpAUPRC}{\tbd}
-\newcommand{\ResBnpRecalltau}{\tbd}
-\newcommand{\ResBnpFPRRtau}{\tbd}
-\newcommand{\ResBnpLat}{\tbd}
-\newcommand{\ResBnpVRAM}{\tbd}
-\newcommand{\ResBnpRecallCI}{\tbd}
-\newcommand{\ResBnpFPRRCI}{\tbd}
-\newcommand{\ResDRecall}{\tbd}
-\newcommand{\ResDPrec}{\tbd}
-\newcommand{\ResDFOne}{\tbd}
-\newcommand{\ResDFPRR}{\tbd}
-\newcommand{\ResDMissed}{\tbd}
-\newcommand{\ResDMCC}{\tbd}
-\newcommand{\ResDAUPRC}{\tbd}
-\newcommand{\ResDRecalltau}{\tbd}
-\newcommand{\ResDFPRRtau}{\tbd}
-\newcommand{\ResDLat}{\tbd}
-\newcommand{\ResDVRAM}{\tbd}
-\newcommand{\ResDRecallCI}{\tbd}
-\newcommand{\ResDFPRRCI}{\tbd}
-\newcommand{\NumTest}{\tbd}
-\newcommand{\NumTestReal}{\tbd}
-\newcommand{\NumTestFalse}{\tbd}
-\newcommand{\McNemarBD}{\tbd}   % p-value, B vs D
-\newcommand{\NumSeeds}{\tbd}

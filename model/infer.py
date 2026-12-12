@@ -19,6 +19,7 @@ import argparse
 import json
 import platform
 import random
+import re
 import sys
 import time
 from pathlib import Path
@@ -63,6 +64,11 @@ def read_alerts(paths: list[Path], split: str | None, limit: int | None, tool: s
     return rows[:limit] if limit else rows
 
 
+def strip_static(code: str) -> str:
+    """Bo tu khoa 'static' o dau chu ky ham (chi lan dau tien, giu nguyen phan con lai)."""
+    return re.sub(r"^(\s*)static\s+", r"\1", code, count=1)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--alerts", nargs="+", required=True, type=Path)
@@ -80,6 +86,9 @@ def main(argv=None):
     ap.add_argument("--resume", action="store_true",
                     help="file runs/<run_id>.jsonl da co -> bo qua alert da chay, ghi tiep (khi Colab bi ngat)")
     ap.add_argument("--out-dir", type=Path, default=Path("runs"))
+    ap.add_argument("--strip-static", action="store_true",
+                    help="thi nghiem kiem chung: xoa tu khoa 'static' dau ham truoc khi dung prompt "
+                         "(trong Juliet ham good* thuong la static -> kiem tra mo hinh co dua vao dau hieu nay)")
     a = ap.parse_args(argv)
     if a.config == "D" and not a.adapter:
         ap.error("Cau hinh D can --adapter")
@@ -88,6 +97,10 @@ def main(argv=None):
     random.seed(a.seed); torch.manual_seed(a.seed)
 
     alerts = read_alerts(a.alerts, a.split, a.limit, a.tool)
+    cfg_out = a.config + ("-nostatic" if a.strip_static else "")
+    if a.strip_static:
+        for al in alerts:
+            al["function_code"] = strip_static(al["function_code"])
     a.out_dir.mkdir(parents=True, exist_ok=True)
     out_path = a.out_dir / f"{a.run_id}.jsonl"
     done = set()
@@ -117,7 +130,7 @@ def main(argv=None):
         out_path.write_text("".join(good))
     with out_path.open("a" if done else "w") as fout, torch.inference_mode():
         for i, al in enumerate(alerts, 1):
-            rec = {"schema_version": "1.0", "alert_id": al["alert_id"], "config": a.config,
+            rec = {"schema_version": "1.0", "alert_id": al["alert_id"], "config": cfg_out,
                    "run_id": a.run_id, "seed": a.seed, "split": al.get("split", "val")}
             try:
                 text, n_tok, cut = render_prompt(tok, al, include_path, a.max_input_tokens)
@@ -148,7 +161,8 @@ def main(argv=None):
                 print(f"  {i}/{len(alerts)}  ({time.time()-t_start:.0f}s)", flush=True)
 
     meta = {
-        "run_id": a.run_id, "config": a.config, "model": a.model, "adapter": a.adapter,
+        "run_id": a.run_id, "config": cfg_out, "model": a.model, "adapter": a.adapter,
+        "strip_static": a.strip_static,
         "prompt_version": PROMPT_VERSION, "include_path": include_path, "dtype": a.dtype,
         "seed": a.seed, "max_input_tokens": a.max_input_tokens, "alerts_files": [str(p) for p in a.alerts],
         "split_filter": a.split, "tool_filter": a.tool, "resumed_from": len(done), "n": len(alerts), "n_truncated": n_trunc, "n_failed": n_fail,

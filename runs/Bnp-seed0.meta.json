@@ -1,0 +1,35 @@
+{
+  "run_id": "Bnp-seed0",
+  "config": "Bnp",
+  "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+  "adapter": null,
+  "prompt_version": "v2",
+  "include_path": false,
+  "dtype": "fp16",
+  "seed": 0,
+  "max_input_tokens": 3072,
+  "alerts_files": [
+    "data/processed/val.jsonl",
+    "data/processed/test.jsonl"
+  ],
+  "split_filter": null,
+  "tool_filter": "codeql",
+  "resumed_from": 0,
+  "n": 2828,
+  "n_truncated": 0,
+  "n_failed": 0,
+  "answer_token_ids": [
+    24895,
+    30351
+  ],
+  "prompt_tokens": {
+    "max": 819,
+    "p95": 736
+  },
+  "gpu": "Tesla T4",
+  "python": "3.13.18",
+  "torch": "2.14.1+cu130",
+  "transformers": "5.24.1",
+  "started": "2026-12-12 06:20:15",
+  "seconds": 239.5
+}

@@ -40,7 +40,7 @@ def _div(a, b):
 
 
 def compute(label, pred, score=None) -> dict:
-    """Recall, precision, f1, fprr, missed, mcc, auprc (+ ma tran nham lan, n)."""
+    """Recall, precision, f1, fprr, missed, mcc, auprc, auroc (+ ma tran nham lan, n)."""
     c = confusion(label, pred)
     tp, fp, tn, fn = c["tp"], c["fp"], c["tn"], c["fn"]
     r = _div(tp, tp + fn)
@@ -49,14 +49,15 @@ def compute(label, pred, score=None) -> dict:
     den = (tp + fp) * (tp + fn) * (tn + fp) * (tn + fn)
     mcc = (tp * tn - fp * fn) / math.sqrt(den) if den else NAN
     out = {"n": tp + fp + tn + fn, **c, "recall": r, "precision": pr, "f1": f1,
-           "fprr": _div(tn, tn + fp), "missed": fn, "mcc": mcc, "auprc": NAN}
+           "fprr": _div(tn, tn + fp), "missed": fn, "mcc": mcc, "auprc": NAN, "auroc": NAN}
     if score is not None:
         y = np.asarray(label, dtype=int)
         s = np.array([np.nan if v is None else v for v in score], dtype=float)
         ok = ~np.isnan(s)
         if ok.any() and len(set(y[ok])) == 2:
-            from sklearn.metrics import average_precision_score
+            from sklearn.metrics import average_precision_score, roc_auc_score
             out["auprc"] = float(average_precision_score(y[ok], s[ok]))
+            out["auroc"] = float(roc_auc_score(y[ok], s[ok]))
     return out
 
 

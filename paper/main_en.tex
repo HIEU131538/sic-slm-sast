@@ -153,7 +153,7 @@ i.e., the share of false alerts that the pipeline removes. Because the classes c
 Table~\ref{tab:main} reports the results on the test split. With $\tau = 0.5$, \CfgB{} retains \ResBRecall\% of real alerts and removes \ResBFPRR\% of false alerts, missing \ResBMissed{} real alerts.\TODO{Interpret: is the zero-shot model biased towards one answer? Compare with $\tau_{95}$.}
 
 \subsection{RQ2: Effect of QLoRA fine-tuning}
-\CfgD{} retains \ResDRecall\% of real alerts and removes \ResDFPRR\% of false alerts (McNemar's test against \CfgB{}: $p=\McNemarBD$).\TODO{Describe the change relative to \CfgB{} with the confidence intervals; state whether the difference is statistically significant before calling it an improvement. Table~\ref{tab:percwe} for per-CWE differences.}
+\CfgD{} retains \ResDRecall\% of real alerts and removes \ResDFPRR\% of false alerts (McNemar's test against \CfgB{}: $p\McNemarBD$).\TODO{Describe the change relative to \CfgB{} with the confidence intervals; state whether the difference is statistically significant before calling it an improvement. Table~\ref{tab:percwe} for per-CWE differences.}
 
 \input{tables/per_cwe.tex}
 
